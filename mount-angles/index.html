@@ -1,0 +1,2153 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mount Angles 3D | Star Gallery</title>
+<meta name="description" content="Interactive 3D telescope mount: polar alignment, EQ and Alt-Az angles, celestial coordinate systems. English and German.">
+<link rel="canonical" href="https://tricx.de/mount-angles/">
+<link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg">
+<style>
+/* Reset */
+[hidden]{display:none!important}
+body{margin:0}
+.site-back{margin:0;padding-top:20px;font-size:14px}
+.site-back a{color:var(--accent);text-decoration:none}
+.site-back a:hover{text-decoration:underline}
+/* Layout: Sternwarten-Konsole — 3D-Himmelskugel links, Messpult rechts, darunter das Nachschlagewerk */
+:root{
+  --bg:#0b1020; --surface:#111a2e; --surface-2:#16213a; --line:#26324f; --fg:#e7eaf3; --muted:#9ba5c3; --accent:#8fb3ff;
+  --c-hor:#7fd18b; --c-ha:#4fd1c5; --c-eq:#6cb8ff; --c-ecl:#f2b84b; --c-gal:#e58ad6;
+  /* Szene ist immer Nachthimmel, daher themenunabhängig */
+  --scene-bg:#070b18; --scene-fg:#e8ecf7; --scene-chip:rgba(7,11,24,.8);
+  --s-hor:#8fe09b; --s-ha:#5fe0d4; --s-eq:#7cc4ff; --s-ecl:#ffc75e; --s-gal:#f09ae2; --s-mark:#ffe08a;
+  --s-mw:#b9aaf2; --s-axis:#ffffff; --s-star:#c7cbd8; --s-dec:#9fd0ff; --s-pole:#ff78b4; --s-lat:#c5f06a;
+  --f-display:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef1f8; --surface:#ffffff; --surface-2:#f4f6fb; --line:#d4dae9; --fg:#131a2e; --muted:#525d7a; --accent:#2c56c9;
+    --c-hor:#2b8240; --c-ha:#0d7c72; --c-eq:#1c66ab; --c-ecl:#946205; --c-gal:#9e338e;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef1f8; --surface:#ffffff; --surface-2:#f4f6fb; --line:#d4dae9; --fg:#131a2e; --muted:#525d7a; --accent:#2c56c9;
+  --c-hor:#2b8240; --c-ha:#0d7c72; --c-eq:#1c66ab; --c-ecl:#946205; --c-gal:#9e338e;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1280px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4vw,42px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:600}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;padding-block:28px 20px}
+header.top .lede{max-width:62ch;color:var(--muted);margin-top:8px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--surface-2);border-color:var(--accent)}
+
+/* System-Reiter */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.tab .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tab[aria-pressed="true"]{border-color:var(--c);background:var(--surface);box-shadow:inset 0 0 0 1px var(--c)}
+.tab:hover{border-color:var(--c)}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (min-width:921px){.app .scene{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}}
+@media (max-width:920px){.app{grid-template-columns:minmax(0,1fr)}}
+
+.scene{position:relative;height:min(72vh,720px);min-height:380px;border-radius:10px;overflow:hidden;background:var(--scene-bg);border:1px solid var(--line);touch-action:none}
+.scene canvas{display:block;width:100%;height:100%;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-family:var(--f-mono);font-size:11px;line-height:1;white-space:nowrap;color:var(--scene-fg);padding:2px 4px;border-radius:3px;transition:opacity .15s}
+.lbl.big{font-family:var(--f-display);font-size:15px;font-weight:700}
+.lbl.chip{background:var(--scene-chip)}
+.lbl.back{opacity:.28}
+.lbl.hor{color:var(--s-hor)} .lbl.ha{color:var(--s-ha)} .lbl.eq{color:var(--s-eq)} .lbl.ecl{color:var(--s-ecl)} .lbl.gal{color:var(--s-gal)}
+.lbl.dec{color:var(--s-dec)}
+.lbl.mark{color:var(--s-mark);font-size:12px;font-weight:500}
+.lbl.target{font-family:var(--f-body);font-size:12px;font-weight:600;color:#fff;background:var(--scene-chip)}
+.scene .hud{position:absolute;left:10px;bottom:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.scene .hud > *{pointer-events:auto}
+.hint{font-size:12px;color:var(--scene-fg);background:var(--scene-chip);padding:4px 8px;border-radius:4px;opacity:.85}
+.viewsw{display:flex;gap:4px}
+.viewsw button{background:var(--scene-chip);color:var(--scene-fg);border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer}
+.viewsw button[aria-pressed="true"]{border-color:#fff}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;color:var(--scene-fg);padding:24px;text-align:center}
+
+/* Messpult */
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.box h3{font-size:15px}
+.row{display:flex;align-items:center;gap:10px}
+.row label{flex:0 0 auto;font-size:13px;color:var(--muted);min-width:92px}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.row output{font-family:var(--f-mono);font-size:13px;min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+select,input[type=number]{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+select{width:100%}
+.ctrl-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl-line input[type=number]{width:84px}
+/* Legende in der 3D-Ansicht */
+.legend{position:absolute;top:10px;left:10px;z-index:2;background:var(--scene-chip);border:1px solid rgba(255,255,255,.14);border-radius:8px;color:var(--scene-fg);font-size:12px;max-width:calc(100% - 20px)}
+.legend summary{cursor:pointer;padding:6px 10px;font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::before{content:"▸";transition:transform .15s}
+.legend[open] summary::before{transform:rotate(90deg)}
+.legend .items{display:grid;gap:2px;padding:0 10px 8px}
+.legend label{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0;white-space:nowrap}
+.legend input{accent-color:#9fb8ff;margin:0}
+.legend .sw{width:18px;height:3px;border-radius:2px;background:var(--sw);flex:0 0 auto}
+.legend .sw.band{height:8px;opacity:.75}
+.legend .sw.dot{width:8px;height:8px;border-radius:50%;margin-inline:5px}
+.legend hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:4px 0}
+@media (prefers-reduced-motion: reduce){.legend summary::before{transition:none}}
+
+.sysinfo{border-left:3px solid var(--c);padding-left:12px}
+.sysinfo p{font-size:14px;color:var(--fg)}
+.sysinfo .eyebrow{color:var(--c);text-transform:none;letter-spacing:.04em}
+
+table.coords{width:100%;border-collapse:collapse;font-size:13px}
+table.coords td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
+table.coords tr{cursor:pointer}
+table.coords tr:hover td{background:var(--surface-2)}
+table.coords tr.on td{background:var(--surface-2)}
+table.coords td.n{white-space:nowrap}
+table.coords td.n::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}
+table.coords td.v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* Nachschlagewerk */
+section.read{margin-top:56px;display:flex;flex-direction:column;gap:20px}
+.intro{max-width:70ch;color:var(--fg)}
+.intro p + p{margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.card{border-top:3px solid var(--c);background:var(--surface);border-radius:0 0 10px 10px;padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card .tag{font-family:var(--f-mono);font-size:12px;color:var(--c)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+.card dt{color:var(--muted)}
+.card dd{margin:0}
+.card .use{font-size:14px}
+.card .use strong{font-weight:600}
+.card ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.pract{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px 28px}
+.pract article{display:flex;flex-direction:column;gap:6px;padding-block:12px;border-top:1px solid var(--line)}
+.pract p{font-size:14px;color:var(--fg)}
+.pract .eyebrow{color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.over{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+table.over th,table.over td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.over th{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+table.over tr:last-child td{border-bottom:0}
+table.over td:first-child{font-weight:600;white-space:nowrap}
+table.over td:first-child::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:8px}
+.formulas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.formulas div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.formulas code{font-family:var(--f-mono);font-size:14px;color:var(--fg);overflow-wrap:anywhere;display:block}
+.formulas span{font-size:13px;color:var(--muted)}
+footer{margin-top:40px;font-size:13px;color:var(--muted);max-width:80ch}
+.legend.angles{left:auto;right:10px}
+.legend.angles .an{flex:1}
+.legend.angles .av{font-family:var(--f-mono);font-variant-numeric:tabular-nums;padding-left:8px}
+.legend{max-height:calc(100% - 100px);overflow-y:auto}
+.lbl.angle{font-size:12px;font-weight:500}
+.hud .viewsw{flex-wrap:wrap}
+.vals{display:grid;gap:5px;font-size:13px;margin:0}
+.vals div{display:flex;justify-content:space-between;gap:10px}
+.vals dt{color:var(--muted)}
+.vals dd{margin:0;font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.scope{width:220px;height:220px;max-width:100%;align-self:center}
+.note{font-size:12px;color:var(--muted)}
+.note.alert{color:var(--c-ecl)}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+@media (max-width:600px){
+  .scene{height:72vh;min-height:470px}
+  .scene .hint{display:none}
+  .legend.angles .an{white-space:normal}
+}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mode{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 18px;font-family:var(--f-display);font-size:16px;font-weight:600;cursor:pointer}
+.mode:hover{border-color:var(--accent)}
+.mode[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+@media (max-width:600px){.modes{display:grid;grid-template-columns:1fr 1fr}.mode{padding-inline:8px;font-size:14px}}
+.langs{display:flex;gap:4px}
+.langs .btn{font-family:var(--f-mono);min-width:44px;justify-content:center}
+.langs .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.lbl.pole{color:var(--s-pole)}
+.panel.pa .place{order:-1}
+.panel.pa .axes{order:-2}
+.row.axis label{min-width:88px}
+.row.axis output{min-width:78px;white-space:nowrap}
+.row.axis.ax-ra input{accent-color:var(--c-ha)}
+.row.axis.ax-dec input{accent-color:var(--c-ecl)}
+.row .geo{width:76px;font-family:var(--f-mono);font-size:13px;text-align:right}
+.row.coord label{min-width:72px}
+.row.coord output{min-width:24px}
+.k-hor{--c:var(--c-hor)} .k-ha{--c:var(--c-ha)} .k-eq{--c:var(--c-eq)} .k-ecl{--c:var(--c-ecl)} .k-gal{--c:var(--c-gal)}
+@media (prefers-reduced-motion: reduce){.lbl{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <p class="site-back"><a href="/">&larr; Tricx' AstroBlogy</a></p>
+  <header class="top">
+    <div>
+      <h1>Montierung und Himmelskoordinaten in 3D</h1>    </div>
+    <div class="langs" role="group" aria-label="Sprache / Language">
+      <button class="btn" data-lang="de" lang="de" title="Deutsch" aria-pressed="true">DE</button>
+      <button class="btn" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="modes" role="group" aria-label="View">
+    <button class="mode" data-mode="all" aria-pressed="true">Übersicht</button>
+    <button class="mode" data-mode="pa" aria-pressed="false">Polar Alignment</button>
+    <button class="mode" data-mode="eq" aria-pressed="false">EQ-Mount</button>
+    <button class="mode" data-mode="altaz" aria-pressed="false">Alt-Az-Mount</button>
+  </div>
+  <div class="tabs" role="group" aria-label="Aktives Koordinatensystem">
+    <button class="tab k-hor" data-sys="hor" aria-pressed="false"><span class="dot"></span>Horizont · Az/Höhe</button>
+    <button class="tab k-ha" data-sys="ha" aria-pressed="false"><span class="dot"></span>Stundenwinkel · H/δ</button>
+    <button class="tab k-eq" data-sys="eq" aria-pressed="true"><span class="dot"></span>Äquatorial · α/δ</button>
+    <button class="tab k-ecl" data-sys="ecl" aria-pressed="false"><span class="dot"></span>Ekliptikal · λ/β</button>
+    <button class="tab k-gal" data-sys="gal" aria-pressed="false"><span class="dot"></span>Galaktisch · l/b</button>
+  </div>
+
+  <div class="app">
+    <div class="scene" id="scene">
+      <canvas id="gl" aria-label="Drehbare 3D-Himmelskugel mit Koordinatennetzen"></canvas>
+      <div class="labels" id="labels"></div>
+      <details class="legend" id="legend" open>
+        <summary>Legende</summary>
+        <div class="items">
+          <label><input type="checkbox" id="t-hor" checked><span class="sw" style="--sw:var(--s-hor)"></span>Horizont</label>
+          <label><input type="checkbox" id="t-ha" checked><span class="sw" style="--sw:var(--s-ha)"></span>Stundenwinkel</label>
+          <label><input type="checkbox" id="t-eq"><span class="sw" style="--sw:var(--s-eq)"></span>α/δ-Netz</label>
+          <label><input type="checkbox" id="t-ecl"><span class="sw" style="--sw:var(--s-ecl)"></span>Ekliptik</label>
+          <label><input type="checkbox" id="t-gal"><span class="sw" style="--sw:var(--s-gal)"></span>Galaktisch</label>
+          <hr>
+          <label><input type="checkbox" id="t-mw"><span class="sw band" style="--sw:var(--s-mw)"></span>Milchstraße</label>
+          <label><input type="checkbox" id="t-axes" checked><span class="sw" style="--sw:var(--s-axis)"></span><span id="axesName">RA-/Dec-Achse</span></label>
+          <label><input type="checkbox" id="t-azalt"><span class="sw" style="--sw:var(--s-hor)"></span>Alt-Az-Achsen</label>
+          <label><input type="checkbox" id="t-rig" checked><span class="sw band" style="--sw:var(--s-axis)"></span>Teleskop</label>
+          <label><input type="checkbox" id="t-stars" checked><span class="sw dot" style="--sw:var(--s-star)"></span>Hintergrundsterne</label>
+        </div>
+      </details>
+      <details class="legend angles" id="angles" open>
+        <summary>Winkel</summary>
+        <div class="items" id="angleItems"></div>
+      </details>
+      <div class="hud" id="hud">
+        <span class="hint" id="hint">Ziehen: drehen · Scrollen/Pinch: zoomen</span>
+        <div class="viewsw" role="group" aria-label="Ansicht">
+          <button data-view="earth" aria-pressed="false">Erdkugel</button>
+          <button data-view="site" aria-pressed="false">Standort</button>
+          <button id="vOut" data-view="out" aria-pressed="true">Himmelskugel</button>
+          <button data-view="mount" aria-pressed="false">Montierung</button>
+          <button data-view="alt" aria-pressed="false">Polhöhe</button>
+          <button data-view="az" aria-pressed="false">Azimut</button>
+          <button data-view="ra" aria-pressed="false">RA-Winkel</button>
+          <button data-view="dec" aria-pressed="false">Dec-Winkel</button>
+          <button id="vIn" data-view="in" aria-pressed="false">Beobachter</button>
+          <button id="vReset">Zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="box axes">
+        <h3>Teleskop bewegen</h3>
+        <div class="row"><label for="tgtS">Zielobjekt</label><select id="tgtS"></select></div>
+        <div class="row axis ax-ra" data-in="all pa eq"><label for="raR">RA-Achse</label><input type="range" id="raR" min="-11.995" max="11.995" step="0.005" value="0"><output id="raO"></output></div>
+        <div class="row axis ax-dec" data-in="all pa eq"><label for="decR">Dec-Achse</label><input type="range" id="decR" min="-90" max="90" step="0.01" value="0"><output id="decO"></output></div>
+        <div class="row axis ax-ra" data-in="altaz"><label for="azAxR">Azimutachse</label><input type="range" id="azAxR" min="0" max="359.99" step="0.01" value="0"><output id="azAxO"></output></div>
+        <div class="row axis ax-dec" data-in="altaz"><label for="altAxR">Höhenachse</label><input type="range" id="altAxR" min="-89.9" max="89.9" step="0.01" value="0"><output id="altAxO"></output></div>
+        <dl class="vals" data-in="all pa eq"><div><dt>Rektaszension α</dt><dd id="aimRaO"></dd></div></dl>
+        <p class="note" data-in="all pa eq">Die RA-Achse zeigt den Stundenwinkel H, die Dec-Achse die Deklination δ. Beim Abspielen führt die Montierung nach.</p>
+        <p class="note alert" id="aimWarn" hidden>Das Teleskop zeigt unter den Horizont.</p>
+        <div class="ctrl-line" data-in="all pa eq"><button class="btn" id="parkBtn" aria-pressed="false">Parkposition</button></div>
+      </div>
+      <div class="box" data-in="all pa">
+        <h3>Polausrichtung</h3>
+        <div class="row"><label for="dazR">Azimut ΔAz</label><input type="range" id="dazR" min="-10" max="10" step="0.05" value="0"><output id="dazO"></output></div>
+        <div class="row"><label for="daltR">Polhöhe ΔAlt</label><input type="range" id="daltR" min="-10" max="10" step="0.05" value="0"><output id="daltO"></output></div>
+        <div class="ctrl-line">
+          <button class="btn" id="demoBtn">Fehler zeigen</button>
+          <button class="btn" id="alignBtn">Ausrichten</button>
+        </div>
+        <svg class="scope" id="scope" viewBox="-100 -100 200 200" role="img" aria-label="Blick durch den Polsucher"></svg>
+        <div class="key"><span>○ Soll-Position <span class="starname">Polaris</span></span><span>● Stern</span><span>✕ Himmelspol</span></div>
+        <p class="note" id="scopeState"></p>
+        <dl class="vals">
+          <div><dt>Polhöhe, Sollwert</dt><dd id="altSet"></dd></div>
+          <div><dt>Polfehler gesamt</dt><dd id="polErrO"></dd></div>
+          <div><dt>Uhrposition <span class="starname">Polaris</span></dt><dd id="clockO"></dd></div>
+          <div><dt>Stundenwinkel <span class="starname">Polaris</span></dt><dd id="starHO"></dd></div>
+          <div><dt>Abstand zum Pol heute</dt><dd id="rhoO"></dd></div>
+        </dl>
+        <label class="check"><input type="checkbox" id="scopeInv" checked>Bild um 180° gedreht, wie im Polsucher</label>
+        <p class="note">ΔAz: positiv im Uhrzeigersinn von oben. ΔAlt: positiv heißt zu steil. Der Bezug ist geografisch Nord bzw. Süd, der Kompass weicht um die Missweisung davon ab.</p>
+      </div>
+      <div class="box" data-in="altaz">
+        <h3>Alt-Az-Montierung</h3>
+        <p class="note">Die Azimutachse steht lotrecht, die Höhenachse waagerecht. Es ist keine Polausrichtung nötig. Beim Nachführen laufen beide Achsen, dabei dreht sich das Bildfeld.</p>
+      </div>
+      <div class="box" data-in="all eq">
+        <h3>Montierung</h3>
+        <div class="row"><label for="pierS">Säulenseite</label><select id="pierS"><option value="auto">automatisch (mit Flip)</option><option value="West">Pier West (vor dem Flip)</option><option value="East">Pier Ost (nach dem Flip)</option></select></div>
+        <dl class="vals">
+          <div><dt>Stellung</dt><dd id="pierO"></dd></div>
+          <div><dt>GoTo-Abweichung durch Polfehler</dt><dd id="missO"></dd></div>
+        </dl>
+        <p class="note alert" id="mountWarn" hidden></p>
+      </div>
+      <div class="box sysinfo k-eq" id="sysinfo">
+        <div class="eyebrow" id="sysEyebrow">Aktives System</div>
+        <h3 id="sysTitle">Äquatorial</h3>
+        <p id="sysText"></p>
+      </div>
+
+      <div class="box place">
+        <h3>Ort und Zeit</h3>
+        <div class="row coord"><label for="latR">Breite φ</label><input type="range" id="latR" min="-90" max="90" step="0.01" value="51"><input class="geo" type="number" id="latN" min="-90" max="90" step="0.01" value="51" aria-label="Breite in Grad, Süd negativ"><output id="latO" class="mono">° N</output></div>
+        <div class="row coord"><label for="lonR">Länge λ<sub>geo</sub></label><input type="range" id="lonR" min="-180" max="180" step="0.01" value="10"><input class="geo" type="number" id="lonN" min="-180" max="180" step="0.01" value="10" aria-label="Länge in Grad, West negativ"><output id="lonO" class="mono">° O</output></div>
+        <p class="note" data-in="pa">Die Breite bestimmt die Polhöhe. Die Länge ändert sie nicht, sondern nur die Sternzeit und damit die Uhrposition des Polsterns. Ein Klick auf die Erdkugel setzt den Standort.</p>
+        <div class="row"><label for="lstR">Sternzeit LST</label><input type="range" id="lstR" min="0" max="24" step="0.01" value="22"><output id="lstO" class="mono">22h 00m</output></div>
+        <div class="ctrl-line">
+          <button class="btn" id="playBtn" aria-pressed="false">▶ Abspielen</button>
+          <select id="speedS" aria-label="Geschwindigkeit" style="width:auto">
+            <option value="1">Echtzeit</option>
+            <option value="600">10 min/s</option>
+            <option value="3600" selected>1 h/s</option>
+          </select>
+        </div>
+        <div class="ctrl-line">
+          <button class="btn" id="nowBtn" title="Sternzeit aus aktueller Uhrzeit und geografischer Länge berechnen">Sternzeit jetzt</button>
+        </div>
+      </div>
+
+      <div class="box" data-in="all eq altaz">
+        <h3>Koordinaten</h3>
+        <table class="coords" id="coordT" aria-label="Koordinaten des Zielobjekts"></table>
+      </div>
+
+
+    </aside>
+  </div>
+
+  <section class="read">
+    <div class="eyebrow">Nachschlagen</div>
+    <h2 data-in="all">Warum es mehrere Systeme gibt</h2>
+    <div class="intro" data-in="all">
+      <p>Jedes sphärische Koordinatensystem besteht aus drei Festlegungen: einer <strong>Grundebene</strong> (ihr Großkreis ist der „Äquator“ des Systems), einem <strong>Pol</strong> senkrecht dazu und einem <strong>Nullpunkt</strong> auf dem Grundkreis, ab dem die Länge gezählt wird. Die Breite misst den Winkel über oder unter der Grundebene.</p>
+      <p>Die Systeme unterscheiden sich nur darin, woran diese Ebene festgemacht ist: am eigenen Horizont, am Erdäquator, an der Erdbahn oder an der Milchstraße. In der 3D-Ansicht sehen Sie das direkt. Das Horizontnetz bleibt stehen, das α/δ-Netz dreht sich mit der Sternzeit, und Ekliptik und galaktisches Netz hängen fest am α/δ-Netz.</p>
+    </div>
+
+    <div class="cards">
+      <article class="card k-hor">
+        <header><h3>Horizontsystem</h3><span class="tag">Azimut A · Höhe h</span></header>
+        <dl>
+          <dt>Grundebene</dt><dd>lokaler Horizont</dd>
+          <dt>Pol</dt><dd>Zenit (senkrecht über Ihnen)</dd>
+          <dt>Nullpunkt</dt><dd>Nordpunkt, Azimut läuft über Ost (90°), Süd (180°), West (270°)</dd>
+          <dt>Abhängig von</dt><dd>Beobachtungsort und Uhrzeit</dd>
+        </dl>
+        <ul>
+          <li>Alt-Az-Montierungen (Dobson, Seestar, viele GoTo-Einsteigergeräte) bewegen sich direkt in A und h, über Azimutachse und Höhenachse.</li>
+          <li>Horizontmasken in N.I.N.A., ASIAIR oder Telescopius sind Azimut/Höhen-Profile von Bäumen und Häusern.</li>
+          <li>Höhe bestimmt Luftmasse, Extinktion und Seeing: unter etwa 30° wird es merklich schlechter.</li>
+          <li>Eine Alt-Az-Montierung erzeugt <strong>Bildfeldrotation</strong>, weil das Horizontnetz nicht mit den Sternen mitdreht.</li>
+        </ul>
+      </article>
+
+      <article class="card k-ha">
+        <header><h3>Stundenwinkelsystem</h3><span class="tag">Stundenwinkel H · Deklination δ</span></header>
+        <dl>
+          <dt>Grundebene</dt><dd>Himmelsäquator</dd>
+          <dt>Pol</dt><dd>Himmelsnordpol (nahe Polaris)</dd>
+          <dt>Nullpunkt</dt><dd>lokaler Meridian, H wächst nach Westen</dd>
+          <dt>Beziehung</dt><dd class="mono">H = LST − α</dd>
+        </dl>
+        <ul>
+          <li>Genau das, was die RA-Achse (Stundenachse) einer parallaktischen (EQ-)Montierung tatsächlich einstellt. Die Dec-Achse stellt δ ein.</li>
+          <li>H = 0 heißt: Das Objekt steht im Meridian und kulminiert. Hier steht es am höchsten und hier kommt der <strong>Meridian-Flip</strong>.</li>
+          <li>Negative H: Objekt steigt noch im Osten. Positive H: Es sinkt im Westen.</li>
+          <li>Polsucher-Apps zeigen den Stundenwinkel von Polaris, damit Sie ihn auf dem Ring richtig platzieren.</li>
+        </ul>
+      </article>
+
+      <article class="card k-eq">
+        <header><h3>Äquatoriales System</h3><span class="tag">Rektaszension α · Deklination δ</span></header>
+        <dl>
+          <dt>Grundebene</dt><dd>Himmelsäquator (Erdäquator an den Himmel projiziert)</dd>
+          <dt>Pol</dt><dd>Himmelsnordpol</dd>
+          <dt>Nullpunkt</dt><dd>Frühlingspunkt ♈︎, α nach Osten in Stunden (0–24 h)</dd>
+          <dt>Abhängig von</dt><dd>nur der Epoche (Präzession), nicht von Ort oder Uhrzeit</dd>
+        </dl>
+        <ul>
+          <li>Die gemeinsame Sprache von Katalogen, Planetariumsprogrammen, GoTo und Plate Solving.</li>
+          <li>Plate Solving liefert Bildmitte in α/δ plus Bildrotation (Positionswinkel des Sensors gegen Nord).</li>
+          <li><strong>J2000 vs. JNow:</strong> Durch die Präzession wandert das Netz etwa 50″ pro Jahr. Seit 2000 sind das rund 0,38° und damit auf einem Teleskop-Bildfeld deutlich zu sehen. Montierung und Software müssen dieselbe Epoche verwenden.</li>
+          <li>Einnorden heißt: die RA-Achse (Stundenachse) parallel zur Erdachse stellen, damit eine einzige Drehung um diese Achse die Erddrehung ausgleicht.</li>
+        </ul>
+      </article>
+
+      <article class="card k-ecl">
+        <header><h3>Ekliptikales System</h3><span class="tag">ekl. Länge λ · ekl. Breite β</span></header>
+        <dl>
+          <dt>Grundebene</dt><dd>Ekliptik, die Ebene der Erdbahn</dd>
+          <dt>Neigung</dt><dd class="mono">ε ≈ 23,44° gegen den Himmelsäquator</dd>
+          <dt>Nullpunkt</dt><dd>Frühlingspunkt ♈︎ (Schnittpunkt mit dem Äquator)</dd>
+          <dt>Abhängig von</dt><dd>Epoche</dd>
+        </dl>
+        <ul>
+          <li>Sonne, Mond und Planeten laufen nahe β = 0°. Planetenfotografie spielt sich in diesem Band ab.</li>
+          <li>Wie hoch die Ekliptik über Ihrem Horizont steht, entscheidet über gute Planeten-Oppositionen und das Zodiakallicht (Frühjahrsabende, Herbstmorgen).</li>
+          <li>Asteroiden und Kometen werden oft ekliptikal beschrieben. Störendes Mondlicht liegt immer in diesem Band.</li>
+        </ul>
+      </article>
+
+      <article class="card k-gal">
+        <header><h3>Galaktisches System</h3><span class="tag">gal. Länge l · gal. Breite b</span></header>
+        <dl>
+          <dt>Grundebene</dt><dd>Scheibe der Milchstraße</dd>
+          <dt>Neigung</dt><dd class="mono">≈ 62,9° gegen den Himmelsäquator</dd>
+          <dt>Nullpunkt</dt><dd>Richtung Galaktisches Zentrum (Sgr A*, im Schützen)</dd>
+          <dt>Pol</dt><dd>Galaktischer Nordpol im Haar der Berenike</dd>
+        </dl>
+        <ul>
+          <li>Emissionsnebel (H-α, O-III) und dunkle Staubwolken häufen sich bei |b| &lt; 10°.</li>
+          <li>Galaxien wie M51 oder M101 liegen bei hohen |b|, wo kein Milchstraßenstaub die Sicht verdeckt.</li>
+          <li>Milchstraßen-Panoramen und Mosaike plant man am einfachsten entlang b = 0°.</li>
+        </ul>
+      </article>
+    </div>
+
+    <h2 style="margin-top:20px">Wo die Systeme in der Praxis aufeinandertreffen</h2>
+    <div class="pract">
+      <article data-in="all pa">
+        <div class="eyebrow">Einnorden</div>
+        <p>Die RA-Achse (Stundenachse) der EQ-Montierung zeigt auf den Himmelspol. In der 3D-Ansicht ist das die weiße Achse, die vom Beobachter genau um den Breitengrad φ über den Nordhorizont steigt. Senkrecht dazu sitzt die hellblaue Dec-Achse, die sich mit dem Stundenwinkel des Objekts mitdreht. Polaris steht derzeit gut 0,6° daneben (J2000: 0,74°). Deshalb zeigt der Polsucher einen Kreis und die Position von Polaris darauf hängt von deren Stundenwinkel ab.</p>
+      </article>
+      <article data-in="all eq">
+        <div class="eyebrow">Plate Solving</div>
+        <p>Die Software vergleicht Sternmuster im Bild mit einem Katalog und gibt Bildmitte (α, δ), Bildmaßstab und Rotation zurück. Ein Sync korrigiert dann die Montierung, also das Verhältnis zwischen Ihrem Stundenwinkelsystem und dem Sternhimmel.</p>
+      </article>
+      <article data-in="all eq">
+        <div class="eyebrow">Meridian-Flip</div>
+        <p>Bei H = 0 kreuzt das Objekt den Meridian. Eine deutsche Montierung muss dann das Teleskop auf die andere Seite schwenken, sonst stößt es an das Stativ. Nach dem Flip steht das Bild um 180° gedreht. Flats bleiben gültig, solange die Kamera am Tubus nicht verdreht wird.</p>
+      </article>
+      <article data-in="all altaz">
+        <div class="eyebrow">Bildfeldrotation</div>
+        <p>Eine Alt-Az-Montierung folgt dem Stern im Horizontnetz, doch das Sternfeld dreht sich darin um den Leitstern. Die Rate ist nahe dem Zenit am größten, im Norden wie im Süden. Genau im Osten und Westen ist sie null.</p>
+      </article>
+      <article data-in="all eq">
+        <div class="eyebrow">Planung</div>
+        <p>Objekte planen Sie in α/δ, prüfen aber Höhe und Azimut gegen Ihre Horizontmaske. Die maximale Höhe ist 90° − |φ − δ|. Ein Objekt ist zirkumpolar, wenn δ &gt; 90° − φ, und geht nie auf, wenn δ &lt; −(90° − φ).</p>
+      </article>
+      <article data-in="all eq">
+        <div class="eyebrow">Positionswinkel</div>
+        <p>Das Bild selbst hat ein eigenes, kleines Koordinatensystem aus Pixeln. Der Positionswinkel gibt an, um wie viel Grad die Bildoberkante von Nord über Ost gedreht ist. Für Mosaike und wiederholte Sessions am selben Objekt sollte er gleich bleiben.</p>
+      </article>
+    </div>
+
+    <h2 style="margin-top:20px">Überblick</h2>
+    <div class="tablewrap">
+      <table class="over">
+        <thead><tr><th>System</th><th>Grundebene</th><th>Nullpunkt</th><th>Koordinaten</th><th>dreht sich mit</th><th>typischer Einsatz</th></tr></thead>
+        <tbody>
+          <tr class="k-hor"><td>Horizont</td><td>Horizont</td><td>Nordpunkt</td><td class="mono">A 0–360°, h ±90°</td><td>Beobachter (fest)</td><td>Alt-Az-Montierung, Horizontmaske, Luftmasse</td></tr>
+          <tr class="k-ha"><td>Stundenwinkel</td><td>Himmelsäquator</td><td>Meridian</td><td class="mono">H ±12h, δ ±90°</td><td>Beobachter (fest)</td><td>RA-/Dec-Achse, Meridian-Flip, Polsucher</td></tr>
+          <tr class="k-eq"><td>Äquatorial</td><td>Himmelsäquator</td><td>Frühlingspunkt</td><td class="mono">α 0–24h, δ ±90°</td><td>Sternhimmel</td><td>Kataloge, GoTo, Plate Solving</td></tr>
+          <tr class="k-ecl"><td>Ekliptikal</td><td>Erdbahn</td><td>Frühlingspunkt</td><td class="mono">λ 0–360°, β ±90°</td><td>Sternhimmel</td><td>Planeten, Mond, Zodiakallicht</td></tr>
+          <tr class="k-gal"><td>Galaktisch</td><td>Milchstraße</td><td>Galakt. Zentrum</td><td class="mono">l 0–360°, b ±90°</td><td>Sternhimmel</td><td>Nebelregionen, Milchstraßen-Mosaike</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:20px">Die wichtigsten Formeln</h2>
+    <div class="formulas">
+      <div data-in="all pa eq"><code>H = LST − α</code><span>Stundenwinkel aus Sternzeit und Rektaszension</span></div>
+      <div data-in="all altaz"><code>sin h = sin φ·sin δ + cos φ·cos δ·cos H</code><span>Höhe eines Objekts über dem Horizont</span></div>
+      <div data-in="all eq"><code>h_max = 90° − |φ − δ|</code><span>Höhe bei der Kulmination (H = 0)</span></div>
+      <div data-in="all altaz"><code>ω_rot = 15,04°/h · cos φ · cos A / cos h</code><span>Bildfeldrotation einer Alt-Az-Montierung, A ab Nord</span></div>
+      <div data-in="all altaz"><code>X ≈ 1 / sin h</code><span>Luftmasse, brauchbar für h &gt; 10°</span></div>
+      <div data-in="all pa eq altaz"><code>LST = GMST + λ_geo / 15</code><span>Ortssternzeit aus Greenwich-Sternzeit (λ_geo in Grad Ost)</span></div>
+    </div>
+
+    <footer>Die Alt-Az-Montierung ist ein vereinfachtes, generisches Einarm-Modell. Teleskop und EQ-Montierung stammen aus Airgus (GPL-3.0) und zeigen eine vereinfachte Explorer 150P auf EQ6-R Pro. Die Winkel sind am Schnittpunkt von RA- und Dec-Achse angetragen, die optische Achse ist dorthin parallel verschoben. Alle Stellungen sind simuliert. Nur der Polsucher rechnet mit der Präzession bis heute. Die übrige 3D-Ansicht verwendet J2000-Koordinaten und vernachlässigt Präzession, Nutation, Aberration und Refraktion. Für das Verständnis der Geometrie spielt das keine Rolle. Für das genaue Anfahren eines Objekts übernimmt das Ihre Aufnahmesoftware. Die Hintergrundsterne sind nur Dekoration und keine echten Sternpositionen. <span>Die Erdkugel ist schematisch: Kontinente sind grob vereinfacht, die Montierung ist stark vergrößert. Himmelspole liegen praktisch unendlich weit entfernt, deshalb zeigen parallele Pfeile auf denselben Pol.</span> <a href="LICENSE.txt" style="color:var(--accent)">GPL-3.0</a> · <a href="LICENSE-three.txt" style="color:var(--accent)">three.js (MIT)</a></footer>
+  </section>
+</div>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const D2R=Math.PI/180, R2D=180/Math.PI, TAU=Math.PI*2;
+const EPS=23.4393*D2R;
+const COL={hor:0x7fd18b, ha:0x4fd1c5, eq:0x6cb8ff, ecl:0xf2b84b, gal:0xe58ad6};
+
+const TARGETS=[
+  {name:'M31 Andromedagalaxie', ra:0.7123, dec:41.269},
+  {name:'M42 Orionnebel', ra:5.5881, dec:-5.391},
+  {name:'M45 Plejaden', ra:3.7833, dec:24.117},
+  {name:'NGC 2237 Rosettennebel', ra:6.5333, dec:5.050},
+  {name:'M51 Whirlpool-Galaxie', ra:13.4981, dec:47.195},
+  {name:'M13 Herkuleshaufen', ra:16.6948, dec:36.461},
+  {name:'Sgr A* (Galaktisches Zentrum)', ra:17.7611, dec:-29.008},
+  {name:'Wega', ra:18.6156, dec:38.784},
+  {name:'NGC 7000 Nordamerikanebel', ra:20.9797, dec:44.330},
+  {name:'Polaris', ra:2.5303, dec:89.264},
+];
+
+const INFO={
+  hor:{t:'Horizontsystem', e:'Azimut A · Höhe h', p:'Grundebene ist Ihr Horizont, Pol der Zenit. Der Azimut läuft vom Nordpunkt über Ost (90°) nach Süd (180°), die Höhe zählt von −90° bis +90°. Das Netz bleibt fest stehen, während Sterne hindurchwandern. In diesen Achsen arbeitet eine Alt-Az-Montierung.'},
+  ha:{t:'Stundenwinkelsystem', e:'Stundenwinkel H · Deklination δ', p:'Grundebene ist der Himmelsäquator, aber die Zählung beginnt am lokalen Meridian. H wächst nach Westen und es gilt H = LST − α. So misst die RA-Achse (Stundenachse) einer EQ-Montierung. Bei H = 0 kulminiert das Objekt und der Meridian-Flip steht an.'},
+  eq:{t:'Äquatoriales System', e:'Rektaszension α · Deklination δ', p:'Grundebene ist der Himmelsäquator, Nullpunkt der Frühlingspunkt ♈︎. α wird in Stunden nach Osten gezählt. Das Netz ist fest mit den Sternen verbunden und dreht sich mit der Sternzeit um die Himmelsachse. Diese Zahlen stehen in Katalogen und kommen aus dem Plate Solving.'},
+  ecl:{t:'Ekliptikales System', e:'Länge λ · Breite β', p:'Grundebene ist die Erdbahn, 23,44° gegen den Äquator geneigt. Die Länge λ beginnt am Frühlingspunkt. Sonne, Mond und Planeten bleiben nahe β = 0°. Ziehen Sie die Sternzeit, um zu sehen, wie steil die Ekliptik zu verschiedenen Zeiten über dem Horizont steht.'},
+  gal:{t:'Galaktisches System', e:'Länge l · Breite b', p:'Grundebene ist die Scheibe der Milchstraße (helles Band), Nullpunkt das Galaktische Zentrum im Schützen. Nebelregionen liegen nahe b = 0°, Galaxien meist weit davon entfernt. Praktisch für die Planung von Milchstraßen-Mosaiken.'},
+};
+
+const st={lat:51, lon:10, lst:22, mode:'all', dAz:0, dAlt:0, pier:'auto', scopeInv:true, sys:'ha', target:TARGETS[0], view:'out', playing:false, speed:3600,
+  show:{hor:true,ha:true,eq:false,ecl:false,gal:false,mw:false,axes:true,azalt:false,rig:true,stars:true}};
+
+const $=id=>document.getElementById(id);
+const setText=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t;}};
+const sceneEl=$('scene'), canvas=$('gl'), lblLayer=$('labels');
+
+/* ---------- Sprache DE / EN ----------
+   Die deutschen Texte sind die Schlüssel. Neuer Text: hier die englische Fassung ergänzen.
+   'tag:Text' gilt nur, wenn der Text direkt in diesem Element steht. */
+const EN={
+// Kopf und Bedienung
+'Montierungswinkel 3D':'Mount Angles 3D',
+'Montierung und Himmelskoordinaten in 3D':'Mount and Celestial Coordinates in 3D',
+'Übersicht':'Overview',
+'Aktives Koordinatensystem':'Active coordinate system',
+'Horizont · Az/Höhe':'Horizontal · Az/Alt',
+'Stundenwinkel · H/δ':'Hour angle · H/δ',
+'Äquatorial · α/δ':'Equatorial · α/δ',
+'Ekliptikal · λ/β':'Ecliptic · λ/β',
+'Galaktisch · l/b':'Galactic · l/b',
+'Drehbare 3D-Himmelskugel mit Koordinatennetzen':'Rotatable 3D celestial sphere with coordinate grids',
+'Legende':'Legend',
+'Horizont':'Horizon',
+'Stundenwinkel':'Hour angle',
+'dt:Stundenwinkel':'Hour angle of',
+'α/δ-Netz':'α/δ grid',
+'Ekliptik':'Ecliptic',
+'Galaktisch':'Galactic',
+'Milchstraße':'Milky Way',
+'RA-/Dec-Achse':'RA/Dec axes',
+'RA-Achse':'RA axis',
+'Dec-Achse':'Dec axis',
+'Alt-Az-Achsen':'Alt-Az axes',
+'Teleskop':'Telescope',
+'Hintergrundsterne':'Background stars',
+'Winkel':'Angles',
+'Ansicht':'Camera',
+'Himmelskugel':'Celestial sphere',
+'Montierung':'Mount',
+'Polhöhe':'Pole altitude',
+'Azimut':'Azimuth',
+'Höhe':'Altitude',
+'RA-Winkel':'RA angle',
+'Dec-Winkel':'Dec angle',
+'Beobachter':'Observer',
+'Zurücksetzen':'Reset',
+'Ziehen: drehen · Scrollen/Pinch: zoomen':'Drag to rotate · Scroll or pinch to zoom',
+'Alle Hauptwinkel der Montierung':'All main angles of the mount',
+'Blick von Osten: Polhöhe einstellen':'View from the east: set the pole altitude',
+'Blick von oben: Azimut einstellen':'View from above: set the azimuth',
+'Blick von oben: Azimut ab Nord über Ost':'View from above: azimuth from north through east',
+'Blick entlang der Höhenachse':'View along the altitude axis',
+'Blick entlang der RA-Achse':'View along the RA axis',
+'Blick entlang der Dec-Achse':'View along the Dec axis',
+'Sie stehen im Zentrum · Ziehen: umsehen':'You are at the center · Drag to look around',
+'Die 3D-Ansicht konnte nicht geladen werden (WebGL oder three.js fehlt). Die Koordinatenrechnung rechts funktioniert trotzdem.':'The 3D view could not be loaded (WebGL or three.js is missing). The coordinate calculation on the right still works.',
+
+// Polausrichtung und Montierung
+'Polausrichtung':'Polar alignment',
+'Azimut ΔAz':'Azimuth ΔAz',
+'Polhöhe ΔAlt':'Altitude ΔAlt',
+'Fehler zeigen':'Show error',
+'Ausrichten':'Align',
+'Blick durch den Polsucher':'View through the polar scope',
+'○ Soll-Position':'○ Expected position of',
+'● Stern':'● Star',
+'✕ Himmelspol':'✕ Celestial pole',
+'Polhöhe, Sollwert':'Pole altitude, target value',
+'Polfehler gesamt':'Total polar error',
+'Uhrposition':'Clock position of',
+'Abstand zum Pol heute':'Distance from pole today',
+'Bild um 180° gedreht, wie im Polsucher':'Image rotated 180°, as in a polar scope',
+'ΔAz: positiv im Uhrzeigersinn von oben. ΔAlt: positiv heißt zu steil. Der Bezug ist geografisch Nord bzw. Süd, der Kompass weicht um die Missweisung davon ab.':'ΔAz: positive is clockwise seen from above. ΔAlt: positive means too steep. The reference is true north or south. A compass deviates from it by the magnetic declination.',
+'Ausgerichtet: Der Stern sitzt in der Markierung.':'Aligned: the star sits in the marker.',
+'Mit ΔAz und ΔAlt den Stern in die Markierung bringen.':'Use ΔAz and ΔAlt to move the star into the marker.',
+'Der Stern ist außerhalb des Gesichtsfelds (Pfeil).':'The star is outside the field of view (arrow).',
+' Uhr':' o’clock',
+'Alt-Az-Montierung':'Alt-Az mount',
+'Die Azimutachse steht lotrecht, die Höhenachse waagerecht. Es ist keine Polausrichtung nötig. Beim Nachführen laufen beide Achsen, dabei dreht sich das Bildfeld.':'The azimuth axis is vertical, the altitude axis horizontal. No polar alignment is needed. Both axes move while tracking, which makes the field rotate.',
+'Säulenseite':'Pier side',
+'automatisch (mit Flip)':'automatic (with flip)',
+'Pier West (vor dem Flip)':'Pier west (before flip)',
+'Pier Ost (nach dem Flip)':'Pier east (after flip)',
+'Stellung':'Position',
+'Pier West':'Pier west',
+'Pier Ost':'Pier east',
+'Tubus über der Säule':'tube above the pier',
+'Tubus westlich der Säule':'tube west of the pier',
+'Tubus östlich der Säule':'tube east of the pier',
+'GoTo-Abweichung durch Polfehler':'GoTo offset from polar error',
+'Das Gegengewicht steht über der RA-Achse.':'The counterweight is above the RA axis.',
+
+// Ort, Zeit, Ziel
+'Aktives System':'Active system',
+'Äquatorial':'Equatorial',
+'Ort und Zeit':'Location and time',
+'Breitengrad φ':'Latitude φ',
+'Sternzeit LST':'Sidereal time',
+'▶ Abspielen':'▶ Play',
+'❚❚ Anhalten':'❚❚ Pause',
+'Geschwindigkeit':'Speed',
+'Echtzeit':'Real time',
+'Länge λ':'Longitude λ',
+'Sternzeit aus aktueller Uhrzeit und geografischer Länge berechnen':'Calculate sidereal time from the current time and the longitude',
+'Sternzeit jetzt':'Sidereal time now',
+'Zielobjekt':'Target',
+'Koordinaten des Zielobjekts':'Coordinates of the target',
+'Äquat. J2000':'Equat. J2000',
+'Ekliptikal':'Ecliptic',
+'M31 Andromedagalaxie':'M31 Andromeda Galaxy',
+'M42 Orionnebel':'M42 Orion Nebula',
+'M45 Plejaden':'M45 Pleiades',
+'NGC 2237 Rosettennebel':'NGC 2237 Rosette Nebula',
+'M51 Whirlpool-Galaxie':'M51 Whirlpool Galaxy',
+'M13 Herkuleshaufen':'M13 Hercules Cluster',
+'Sgr A* (Galaktisches Zentrum)':'Sgr A* (Galactic center)',
+'Wega':'Vega',
+'NGC 7000 Nordamerikanebel':'NGC 7000 North America Nebula',
+
+// Beschriftungen in der 3D-Ansicht
+'O':'E',
+'Zenit':'Zenith',
+'Optische Achse':'Optical axis',
+'H = 0 (Meridian)':'H = 0 (meridian)',
+'Azimut-Schrauben':'Azimuth bolts',
+'Polhöhen-Verstellung':'Altitude adjuster',
+'Richtung Himmelsnordpol':'Toward north celestial pole',
+'Richtung Himmelssüdpol':'Toward south celestial pole',
+'Azimutachse':'Azimuth axis',
+'Höhenachse':'Altitude axis',
+'Himmelsäquator':'Celestial equator',
+'GZ · l 0°':'GC · l 0°',
+'GZ l 0°':'GC l 0°',
+'Nordpunkt A 0°':'North point A 0°',
+'Zenit → RA-Achse':'Zenith → RA axis',
+'Zenit → RA':'Zenith → RA',
+'Azimutfehler ΔAz':'Azimuth error ΔAz',
+'Höhenfehler ΔAlt':'Altitude error ΔAlt',
+'Polfehler':'Polar error',
+'Stundenwinkel H':'Hour angle H',
+'Deklination δ':'Declination δ',
+'Poldistanz':'Polar distance',
+'RA-Achse ⊥ Dec-Achse':'RA axis ⊥ Dec axis',
+'Azimut A':'Azimuth A',
+'Höhe h':'Altitude h',
+'Zenitdistanz':'Zenith distance',
+'Azimut- ⊥ Höhenachse':'Azimuth ⊥ altitude axis',
+'Az ⊥ Höhe':'Az ⊥ Alt',
+
+// Info zum aktiven System
+'Horizontsystem':'Horizontal system',
+'Azimut A · Höhe h':'Azimuth A · Altitude h',
+'Grundebene ist Ihr Horizont, Pol der Zenit. Der Azimut läuft vom Nordpunkt über Ost (90°) nach Süd (180°), die Höhe zählt von −90° bis +90°. Das Netz bleibt fest stehen, während Sterne hindurchwandern. In diesen Achsen arbeitet eine Alt-Az-Montierung.':'The fundamental plane is your horizon, its pole is the zenith. Azimuth runs from the north point through east (90°) to south (180°). Altitude ranges from −90° to +90°. The grid stays fixed while the stars move through it. An Alt-Az mount works in these axes.',
+'Stundenwinkelsystem':'Hour angle system',
+'Stundenwinkel H · Deklination δ':'Hour angle H · Declination δ',
+'Grundebene ist der Himmelsäquator, aber die Zählung beginnt am lokalen Meridian. H wächst nach Westen und es gilt H = LST − α. So misst die RA-Achse (Stundenachse) einer EQ-Montierung. Bei H = 0 kulminiert das Objekt und der Meridian-Flip steht an.':'The fundamental plane is the celestial equator, but counting starts at the local meridian. H increases westward, with H = LST − α. This is what the RA axis (polar axis) of an EQ mount measures. At H = 0 the object culminates and the meridian flip is due.',
+'Äquatoriales System':'Equatorial system',
+'Rektaszension α · Deklination δ':'Right ascension α · Declination δ',
+'Grundebene ist der Himmelsäquator, Nullpunkt der Frühlingspunkt ♈︎. α wird in Stunden nach Osten gezählt. Das Netz ist fest mit den Sternen verbunden und dreht sich mit der Sternzeit um die Himmelsachse. Diese Zahlen stehen in Katalogen und kommen aus dem Plate Solving.':'The fundamental plane is the celestial equator, the zero point is the vernal equinox ♈︎. α is counted eastward in hours. The grid is fixed to the stars and turns around the celestial axis with sidereal time. These are the numbers found in catalogs and returned by plate solving.',
+'Ekliptikales System':'Ecliptic system',
+'Länge λ · Breite β':'Longitude λ · Latitude β',
+'Grundebene ist die Erdbahn, 23,44° gegen den Äquator geneigt. Die Länge λ beginnt am Frühlingspunkt. Sonne, Mond und Planeten bleiben nahe β = 0°. Ziehen Sie die Sternzeit, um zu sehen, wie steil die Ekliptik zu verschiedenen Zeiten über dem Horizont steht.':'The fundamental plane is Earth’s orbit, tilted 23.44° to the equator. Longitude λ starts at the vernal equinox. The Sun, Moon and planets stay near β = 0°. Drag the sidereal time to see how steeply the ecliptic stands above the horizon at different times.',
+'Galaktisches System':'Galactic system',
+'Länge l · Breite b':'Longitude l · Latitude b',
+'Grundebene ist die Scheibe der Milchstraße (helles Band), Nullpunkt das Galaktische Zentrum im Schützen. Nebelregionen liegen nahe b = 0°, Galaxien meist weit davon entfernt. Praktisch für die Planung von Milchstraßen-Mosaiken.':'The fundamental plane is the disk of the Milky Way (bright band), the zero point is the Galactic center in Sagittarius. Nebula regions lie near b = 0°, galaxies mostly far from it. Useful for planning Milky Way mosaics.',
+
+// Einleitung
+'Nachschlagen':'Reference',
+'Teleskop bewegen':'Move the telescope',
+'Rektaszension α':'Right ascension α',
+'Die RA-Achse zeigt den Stundenwinkel H, die Dec-Achse die Deklination δ. Beim Abspielen führt die Montierung nach.':'The RA axis shows the hour angle H, the Dec axis the declination δ. The mount tracks during playback.',
+'Das Teleskop zeigt unter den Horizont.':'The telescope points below the horizon.',
+'Parkposition':'Park position',
+'Freie Position':'Free position',
+'Breite φ':'Latitude φ',
+'Breite in Grad, Süd negativ':'Latitude in degrees, south negative',
+'Länge in Grad, West negativ':'Longitude in degrees, west negative',
+'° O':'° E',
+'Geografische Breite φ':'Geographic latitude φ',
+'Die Breite bestimmt die Polhöhe. Die Länge ändert sie nicht, sondern nur die Sternzeit und damit die Uhrposition des Polsterns. Ein Klick auf die Erdkugel setzt den Standort.':'Latitude sets the pole altitude. Longitude does not change it, only the sidereal time and with it the clock position of the pole star. Click the globe to set the location.',
+'Erdkugel':'Globe',
+'Standort':'Site',
+'Erdachse':'Earth’s axis',
+'Äquator':'Equator',
+'Nordpol':'North Pole',
+'Südpol':'South Pole',
+'Klick: Standort setzen · Ziehen: drehen · nicht maßstäblich':'Click to set the site · Drag to rotate · not to scale',
+'Standort vergrößert · die RA-Achse bleibt parallel zur Erdachse':'Site enlarged · the RA axis stays parallel to Earth’s axis',
+'Die Erdkugel ist schematisch: Kontinente sind grob vereinfacht, die Montierung ist stark vergrößert. Himmelspole liegen praktisch unendlich weit entfernt, deshalb zeigen parallele Pfeile auf denselben Pol.':'The globe is schematic: continents are roughly simplified and the mount is greatly enlarged. The celestial poles are practically infinitely far away, so parallel arrows point at the same pole.',
+'Warum es mehrere Systeme gibt':'Why there are several systems',
+'Jedes sphärische Koordinatensystem besteht aus drei Festlegungen: einer':'Every spherical coordinate system rests on three definitions: a',
+'strong:Grundebene':'fundamental plane',
+'(ihr Großkreis ist der „Äquator“ des Systems), einem':'(its great circle is the “equator” of the system), a',
+'strong:Pol':'pole',
+'senkrecht dazu und einem':'perpendicular to it and a',
+'strong:Nullpunkt':'zero point',
+'auf dem Grundkreis, ab dem die Länge gezählt wird. Die Breite misst den Winkel über oder unter der Grundebene.':'on that circle from which longitude is counted. Latitude measures the angle above or below the fundamental plane.',
+'Die Systeme unterscheiden sich nur darin, woran diese Ebene festgemacht ist: am eigenen Horizont, am Erdäquator, an der Erdbahn oder an der Milchstraße. In der 3D-Ansicht sehen Sie das direkt. Das Horizontnetz bleibt stehen, das α/δ-Netz dreht sich mit der Sternzeit, und Ekliptik und galaktisches Netz hängen fest am α/δ-Netz.':'The systems differ only in what this plane is tied to: your own horizon, Earth’s equator, Earth’s orbit or the Milky Way. The 3D view shows this directly. The horizon grid stands still, the α/δ grid turns with sidereal time, and the ecliptic and galactic grids are fixed to the α/δ grid.',
+
+// Systemkarten
+'Grundebene':'Fundamental plane',
+'Pol':'Pole',
+'Nullpunkt':'Zero point',
+'Abhängig von':'Depends on',
+'Beziehung':'Relation',
+'Neigung':'Tilt',
+'lokaler Horizont':'local horizon',
+'Zenit (senkrecht über Ihnen)':'zenith (straight above you)',
+'Nordpunkt, Azimut läuft über Ost (90°), Süd (180°), West (270°)':'north point, azimuth runs through east (90°), south (180°), west (270°)',
+'Beobachtungsort und Uhrzeit':'observing site and time',
+'Alt-Az-Montierungen (Dobson, Seestar, viele GoTo-Einsteigergeräte) bewegen sich direkt in A und h, über Azimutachse und Höhenachse.':'Alt-Az mounts (Dobsonians, Seestar, many entry-level GoTo mounts) move directly in A and h, using an azimuth axis and an altitude axis.',
+'Horizontmasken in N.I.N.A., ASIAIR oder Telescopius sind Azimut/Höhen-Profile von Bäumen und Häusern.':'Horizon masks in N.I.N.A., ASIAIR or Telescopius are azimuth/altitude profiles of trees and buildings.',
+'Höhe bestimmt Luftmasse, Extinktion und Seeing: unter etwa 30° wird es merklich schlechter.':'Altitude determines airmass, extinction and seeing: below about 30° they get noticeably worse.',
+'Eine Alt-Az-Montierung erzeugt':'An Alt-Az mount causes',
+'strong:Bildfeldrotation':'field rotation',
+', weil das Horizontnetz nicht mit den Sternen mitdreht.':', because the horizon grid does not turn with the stars.',
+'Himmelsnordpol (nahe Polaris)':'north celestial pole (near Polaris)',
+'lokaler Meridian, H wächst nach Westen':'local meridian, H increases westward',
+'Genau das, was die RA-Achse (Stundenachse) einer parallaktischen (EQ-)Montierung tatsächlich einstellt. Die Dec-Achse stellt δ ein.':'Exactly what the RA axis (polar axis) of an equatorial (EQ) mount actually sets. The Dec axis sets δ.',
+'H = 0 heißt: Das Objekt steht im Meridian und kulminiert. Hier steht es am höchsten und hier kommt der':'H = 0 means the object is on the meridian and culminating. It is at its highest here, and this is where you do the',
+'strong:Meridian-Flip':'meridian flip',
+'Negative H: Objekt steigt noch im Osten. Positive H: Es sinkt im Westen.':'Negative H: the object is still rising in the east. Positive H: it is sinking in the west.',
+'Polsucher-Apps zeigen den Stundenwinkel von Polaris, damit Sie ihn auf dem Ring richtig platzieren.':'Polar scope apps show the hour angle of Polaris so you can place it correctly on the ring.',
+'Himmelsäquator (Erdäquator an den Himmel projiziert)':'celestial equator (Earth’s equator projected onto the sky)',
+'Himmelsnordpol':'north celestial pole',
+'Frühlingspunkt ♈︎, α nach Osten in Stunden (0–24 h)':'vernal equinox ♈︎, α eastward in hours (0–24 h)',
+'nur der Epoche (Präzession), nicht von Ort oder Uhrzeit':'the epoch only (precession), not on place or time',
+'Die gemeinsame Sprache von Katalogen, Planetariumsprogrammen, GoTo und Plate Solving.':'The common language of catalogs, planetarium software, GoTo and plate solving.',
+'Plate Solving liefert Bildmitte in α/δ plus Bildrotation (Positionswinkel des Sensors gegen Nord).':'Plate solving returns the image center in α/δ plus the image rotation (position angle of the sensor relative to north).',
+'Durch die Präzession wandert das Netz etwa 50″ pro Jahr. Seit 2000 sind das rund 0,38° und damit auf einem Teleskop-Bildfeld deutlich zu sehen. Montierung und Software müssen dieselbe Epoche verwenden.':'Precession shifts the grid by about 50″ per year. Since 2000 that adds up to roughly 0.38°, which is clearly visible in a telescope field of view. Mount and software must use the same epoch.',
+'Einnorden heißt: die RA-Achse (Stundenachse) parallel zur Erdachse stellen, damit eine einzige Drehung um diese Achse die Erddrehung ausgleicht.':'Polar alignment means setting the RA axis (polar axis) parallel to Earth’s axis, so that a single rotation around it cancels Earth’s rotation.',
+'ekl. Länge λ · ekl. Breite β':'ecl. longitude λ · ecl. latitude β',
+'Ekliptik, die Ebene der Erdbahn':'ecliptic, the plane of Earth’s orbit',
+'ε ≈ 23,44° gegen den Himmelsäquator':'ε ≈ 23.44° to the celestial equator',
+'Frühlingspunkt ♈︎ (Schnittpunkt mit dem Äquator)':'vernal equinox ♈︎ (intersection with the equator)',
+'Epoche':'epoch',
+'Sonne, Mond und Planeten laufen nahe β = 0°. Planetenfotografie spielt sich in diesem Band ab.':'The Sun, Moon and planets move near β = 0°. Planetary imaging takes place in this band.',
+'Wie hoch die Ekliptik über Ihrem Horizont steht, entscheidet über gute Planeten-Oppositionen und das Zodiakallicht (Frühjahrsabende, Herbstmorgen).':'How high the ecliptic stands above your horizon decides how good planetary oppositions are and when the zodiacal light shows (spring evenings, autumn mornings).',
+'Asteroiden und Kometen werden oft ekliptikal beschrieben. Störendes Mondlicht liegt immer in diesem Band.':'Asteroids and comets are often described in ecliptic coordinates. Disturbing moonlight always comes from this band.',
+'gal. Länge l · gal. Breite b':'gal. longitude l · gal. latitude b',
+'Scheibe der Milchstraße':'disk of the Milky Way',
+'≈ 62,9° gegen den Himmelsäquator':'≈ 62.9° to the celestial equator',
+'Richtung Galaktisches Zentrum (Sgr A*, im Schützen)':'toward the Galactic center (Sgr A*, in Sagittarius)',
+'Galaktischer Nordpol im Haar der Berenike':'north galactic pole in Coma Berenices',
+'Emissionsnebel (H-α, O-III) und dunkle Staubwolken häufen sich bei |b| < 10°.':'Emission nebulae (H-α, O-III) and dark dust clouds cluster at |b| < 10°.',
+'Galaxien wie M51 oder M101 liegen bei hohen |b|, wo kein Milchstraßenstaub die Sicht verdeckt.':'Galaxies such as M51 or M101 lie at high |b|, where no Milky Way dust blocks the view.',
+'Milchstraßen-Panoramen und Mosaike plant man am einfachsten entlang b = 0°.':'Milky Way panoramas and mosaics are easiest to plan along b = 0°.',
+
+// Praxis
+'Wo die Systeme in der Praxis aufeinandertreffen':'Where the systems meet in practice',
+'Einnorden':'Polar alignment',
+'Die RA-Achse (Stundenachse) der EQ-Montierung zeigt auf den Himmelspol. In der 3D-Ansicht ist das die weiße Achse, die vom Beobachter genau um den Breitengrad φ über den Nordhorizont steigt. Senkrecht dazu sitzt die hellblaue Dec-Achse, die sich mit dem Stundenwinkel des Objekts mitdreht. Polaris steht derzeit gut 0,6° daneben (J2000: 0,74°). Deshalb zeigt der Polsucher einen Kreis und die Position von Polaris darauf hängt von deren Stundenwinkel ab.':'The RA axis (polar axis) of an EQ mount points at the celestial pole. In the 3D view it is the white axis, rising above the northern horizon by exactly the latitude φ. The light blue Dec axis is perpendicular to it and turns with the hour angle of the object. Polaris is currently a little over 0.6° from the pole (J2000: 0.74°). That is why a polar scope shows a circle, and the position of Polaris on it depends on its hour angle.',
+'Plate Solving':'Plate solving',
+'Die Software vergleicht Sternmuster im Bild mit einem Katalog und gibt Bildmitte (α, δ), Bildmaßstab und Rotation zurück. Ein Sync korrigiert dann die Montierung, also das Verhältnis zwischen Ihrem Stundenwinkelsystem und dem Sternhimmel.':'The software matches star patterns in the image against a catalog and returns the image center (α, δ), image scale and rotation. A sync then corrects the mount, that is, the relation between your hour angle system and the sky.',
+'Meridian-Flip':'Meridian flip',
+'Bei H = 0 kreuzt das Objekt den Meridian. Eine deutsche Montierung muss dann das Teleskop auf die andere Seite schwenken, sonst stößt es an das Stativ. Nach dem Flip steht das Bild um 180° gedreht. Flats bleiben gültig, solange die Kamera am Tubus nicht verdreht wird.':'At H = 0 the object crosses the meridian. A German equatorial mount then has to swing the telescope to the other side, or it will hit the tripod. After the flip the image is rotated by 180°. Flats remain valid as long as the camera is not rotated on the tube.',
+'Bildfeldrotation':'Field rotation',
+'Eine Alt-Az-Montierung folgt dem Stern im Horizontnetz, doch das Sternfeld dreht sich darin um den Leitstern. Die Rate ist nahe dem Zenit am größten, im Norden wie im Süden. Genau im Osten und Westen ist sie null.':'An Alt-Az mount follows the star in the horizon grid, but the star field rotates around the guide star within it. The rate is greatest near the zenith, in the north as well as in the south. Due east and due west it is zero.',
+'Planung':'Planning',
+'Objekte planen Sie in α/δ, prüfen aber Höhe und Azimut gegen Ihre Horizontmaske. Die maximale Höhe ist 90° − |φ − δ|. Ein Objekt ist zirkumpolar, wenn δ > 90° − φ, und geht nie auf, wenn δ < −(90° − φ).':'Plan objects in α/δ, but check altitude and azimuth against your horizon mask. The maximum altitude is 90° − |φ − δ|. An object is circumpolar if δ > 90° − φ and never rises if δ < −(90° − φ).',
+'Positionswinkel':'Position angle',
+'Das Bild selbst hat ein eigenes, kleines Koordinatensystem aus Pixeln. Der Positionswinkel gibt an, um wie viel Grad die Bildoberkante von Nord über Ost gedreht ist. Für Mosaike und wiederholte Sessions am selben Objekt sollte er gleich bleiben.':'The image has its own small coordinate system of pixels. The position angle states how many degrees the top of the image is rotated from north through east. Keep it the same for mosaics and repeated sessions on the same object.',
+
+// Tabelle und Formeln
+'Überblick':'At a glance',
+'Koordinaten':'Coordinates',
+'dreht sich mit':'turns with',
+'typischer Einsatz':'typical use',
+'Nordpunkt':'North point',
+'Beobachter (fest)':'Observer (fixed)',
+'Alt-Az-Montierung, Horizontmaske, Luftmasse':'Alt-Az mount, horizon mask, airmass',
+'RA-/Dec-Achse, Meridian-Flip, Polsucher':'RA/Dec axes, meridian flip, polar scope',
+'Frühlingspunkt':'Vernal equinox',
+'Sternhimmel':'Stars',
+'Kataloge, GoTo, Plate Solving':'Catalogs, GoTo, plate solving',
+'Erdbahn':'Earth’s orbit',
+'Planeten, Mond, Zodiakallicht':'Planets, Moon, zodiacal light',
+'Galakt. Zentrum':'Galactic center',
+'Nebelregionen, Milchstraßen-Mosaike':'Nebula regions, Milky Way mosaics',
+'Die wichtigsten Formeln':'Key formulas',
+'Stundenwinkel aus Sternzeit und Rektaszension':'Hour angle from sidereal time and right ascension',
+'Höhe eines Objekts über dem Horizont':'Altitude of an object above the horizon',
+'Höhe bei der Kulmination (H = 0)':'Altitude at culmination (H = 0)',
+'ω_rot = 15,04°/h · cos φ · cos A / cos h':'ω_rot = 15.04°/h · cos φ · cos A / cos h',
+'Bildfeldrotation einer Alt-Az-Montierung, A ab Nord':'Field rotation of an Alt-Az mount, A from north',
+'Luftmasse, brauchbar für h > 10°':'Airmass, usable for h > 10°',
+'Ortssternzeit aus Greenwich-Sternzeit (λ_geo in Grad Ost)':'Local sidereal time from Greenwich sidereal time (λ_geo in degrees east)',
+'Die Alt-Az-Montierung ist ein vereinfachtes, generisches Einarm-Modell. Teleskop und EQ-Montierung stammen aus Airgus (GPL-3.0) und zeigen eine vereinfachte Explorer 150P auf EQ6-R Pro. Die Winkel sind am Schnittpunkt von RA- und Dec-Achse angetragen, die optische Achse ist dorthin parallel verschoben. Alle Stellungen sind simuliert. Nur der Polsucher rechnet mit der Präzession bis heute. Die übrige 3D-Ansicht verwendet J2000-Koordinaten und vernachlässigt Präzession, Nutation, Aberration und Refraktion. Für das Verständnis der Geometrie spielt das keine Rolle. Für das genaue Anfahren eines Objekts übernimmt das Ihre Aufnahmesoftware. Die Hintergrundsterne sind nur Dekoration und keine echten Sternpositionen.':'The Alt-Az mount is a simplified, generic single-arm model. Telescope and EQ mount come from Airgus (GPL-3.0) and show a simplified Explorer 150P on an EQ6-R Pro. Angles are drawn at the intersection of the RA and Dec axes, with the optical axis shifted there in parallel. All positions are simulated. Only the polar scope applies precession up to today. The rest of the 3D view uses J2000 coordinates and ignores precession, nutation, aberration and refraction. This makes no difference for understanding the geometry. For precise pointing, your capture software takes care of it. The background stars are decoration only and not real star positions.',
+};
+const LANG_KEY='montierung-lang';
+let lang=/^de/i.test(navigator.language||'de')?'de':'en';
+try{const s=localStorage.getItem(LANG_KEY); if(s==='de'||s==='en') lang=s;}catch(e){}
+const tr=s=>lang==='en'&&Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s;
+const decimal=s=>lang==='de'?s.replace('.',','):s;
+
+const i18nTexts=[], i18nAttrs=[];
+function collectTexts(){
+  const root=document.querySelector('.wrap'), w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let n;
+  while((n=w.nextNode())){
+    const key=n.data.replace(/[\t\n\r ]+/g,' ').trim(), scoped=n.parentNode.nodeName.toLowerCase()+':'+key;
+    const en=EN[scoped]||EN[key];
+    if(key&&en) i18nTexts.push({n,de:key,en,pre:/^\s/.test(n.data)?' ':'',post:/\s$/.test(n.data)?' ':''});
+  }
+  root.querySelectorAll('[title],[aria-label]').forEach(e=>['title','aria-label'].forEach(a=>{const de=e.getAttribute(a); if(de&&EN[de]) i18nAttrs.push({e,a,de});}));
+}
+function translateStatic(){
+  i18nTexts.forEach(x=>{x.n.data=x.pre+(lang==='en'?x.en:x.de)+x.post;});
+  i18nAttrs.forEach(x=>x.e.setAttribute(x.a,tr(x.de)));
+  document.documentElement.lang=lang; document.title=tr('Montierungswinkel 3D')+' | Star Gallery';
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+}
+
+/* ---------- Formatierung ---------- */
+const pad=(n,w=2)=>String(n).padStart(w,'0');
+const minus='−';
+function fmtHMS(h){h=((h%24)+24)%24; let s=Math.round(h*3600); if(s>=86400)s-=86400; return pad(Math.floor(s/3600))+'h '+pad(Math.floor(s%3600/60))+'m '+pad(s%60)+'s';}
+function fmtHM(h){h=((h%24)+24)%24; let m=Math.round(h*60); if(m>=1440)m-=1440; return pad(Math.floor(m/60))+'h '+pad(m%60)+'m';}
+function fmtHMsigned(h){const sg=h<0?minus:'+'; let m=Math.round(Math.abs(h)*60); return sg+Math.floor(m/60)+'h '+pad(m%60)+'m';}
+function fmtDM(d){const sg=d<0?minus:'+'; let a=Math.round(Math.abs(d)*60); return sg+pad(Math.floor(a/60))+'° '+pad(a%60)+'′';}
+function fmtDeg(d,dec=1){return (d<0?minus:'')+decimal(Math.abs(d).toFixed(dec))+'°';}
+function fmtDur(h){let m=Math.round(Math.abs(h)*60); return Math.floor(m/60)+' h '+pad(m%60)+' min';}
+const num=(x,d=1)=>(x<0?minus:'')+decimal(Math.abs(x).toFixed(d));
+
+/* ---------- Panel-UI (auch ohne WebGL nutzbar) ---------- */
+const tgtS=$('tgtS');
+TARGETS.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t.name;tgtS.appendChild(o);});
+for(const [v,name] of [['park','Parkposition'],['free','Freie Position']]){
+  const o=document.createElement('option'); o.value=v; o.textContent=name; o.disabled=v==='free'; tgtS.appendChild(o);
+}
+// Polar Alignment beginnt in Parkposition, die übrigen Views auf dem Ziel
+const parking={pa:true,main:false};
+const isParked=()=>st.mode==='altaz'?false:parking[st.mode==='pa'?'pa':'main'];
+// das, worauf das Teleskop zeigt: Parkposition, Katalogobjekt oder freie Position
+function aim(){
+  return isParked()?{name:'Parkposition', ra:((st.lst+6)%24+24)%24, dec:st.lat>=0?90:-90}:st.target;
+}
+function pointAt(t){
+  st.target=t; parking.main=false;
+  if(st.mode==='pa') parking.pa=false;
+  update();
+}
+function moveEq(H,dec){pointAt({name:'Freie Position', ra:((st.lst-H)%24+24)%24, dec});}
+function moveAltAz(azDeg,altDeg){
+  const p=st.lat*D2R, A=azDeg*D2R, h=altDeg*D2R;
+  const sd=Math.sin(h)*Math.sin(p)+Math.cos(h)*Math.cos(A)*Math.cos(p);
+  const H=Math.atan2(-Math.cos(h)*Math.sin(A),Math.sin(h)*Math.cos(p)-Math.cos(h)*Math.cos(A)*Math.sin(p));
+  moveEq(H*R2D/15,Math.asin(Math.max(-1,Math.min(1,sd)))*R2D);
+}
+function syncAxes(c){
+  const H=c.ha.lon/15, i=TARGETS.indexOf(st.target), parked=isParked();
+  $('raR').value=H; $('decR').value=c.ha.lat; $('azAxR').value=c.hor.lon; $('altAxR').value=c.hor.lat;
+  setText($('raO'),fmtHMsigned(H)); setText($('decO'),fmtDM(c.ha.lat));
+  setText($('azAxO'),fmtDeg(c.hor.lon)); setText($('altAxO'),fmtDeg(c.hor.lat));
+  setText($('aimRaO'),fmtHMS(c.eq.lon/15));
+  const v=parked?'park':i<0?'free':String(i);
+  if(tgtS.value!==v) tgtS.value=v;
+  $('parkBtn').setAttribute('aria-pressed',String(parked));
+  $('aimWarn').hidden=c.hor.lat>=-0.01;
+}
+
+/* Reine Mathematik für Koordinaten (unabhängig von der Szene) */
+function wrap360(d){return ((d%360)+360)%360;}
+function mathCoords(){
+  const phi=st.lat*D2R, T=aim(), a=T.ra*15*D2R, d=T.dec*D2R;
+  const H=Math.round((((st.lst-T.ra)%24+36)%24-12)*1e10)/1e10; // −12..12 h
+  const Hr=H*15*D2R;
+  const sinh=Math.sin(phi)*Math.sin(d)+Math.cos(phi)*Math.cos(d)*Math.cos(Hr);
+  const h=Math.asin(Math.max(-1,Math.min(1,sinh)));
+  // Azimut ab Nord über Ost
+  const y=-Math.cos(d)*Math.sin(Hr);
+  const x=Math.sin(d)*Math.cos(phi)-Math.cos(d)*Math.cos(Hr)*Math.sin(phi);
+  const A=Math.atan2(y,x);
+  // Ekliptik
+  const xe=Math.cos(d)*Math.cos(a), ye=Math.cos(d)*Math.sin(a), ze=Math.sin(d);
+  const yl=ye*Math.cos(EPS)+ze*Math.sin(EPS), zl=-ye*Math.sin(EPS)+ze*Math.cos(EPS);
+  const lam=Math.atan2(yl,xe), bet=Math.asin(zl);
+  // Galaktisch (J2000)
+  const GAL=[[-0.0548755604,-0.8734370902,-0.4838350155],[0.4941094279,-0.4448296300,0.7469822445],[-0.8676661490,-0.1980763734,0.4559837762]];
+  const g=GAL.map(r=>r[0]*xe+r[1]*ye+r[2]*ze);
+  const l=Math.atan2(g[1],g[0]), b=Math.asin(g[2]);
+  return {
+    hor:{lon:wrap360(Math.round(A*R2D*1e10)/1e10), lat:h*R2D},
+    ha:{lon:H*15, lat:T.dec},
+    eq:{lon:T.ra*15, lat:T.dec},
+    ecl:{lon:wrap360(lam*R2D), lat:bet*R2D},
+    gal:{lon:wrap360(l*R2D), lat:b*R2D},
+  };
+}
+
+const ROWS=[
+  {k:'hor', n:'Horizont', f:c=>'A '+fmtDeg(c.lon)+'  h '+fmtDeg(c.lat)},
+  {k:'ha', n:'Stundenwinkel', f:c=>'H '+fmtHMsigned(c.lon/15)+'  δ '+fmtDM(c.lat)},
+  {k:'eq', n:'Äquat. J2000', f:c=>'α '+fmtHMS(c.lon/15)+'  δ '+fmtDM(c.lat)},
+  {k:'ecl', n:'Ekliptikal', f:c=>'λ '+fmtDeg(c.lon)+'  β '+fmtDeg(c.lat)},
+  {k:'gal', n:'Galaktisch', f:c=>'l '+fmtDeg(c.lon)+'  b '+fmtDeg(c.lat)},
+];
+const coordT=$('coordT');
+ROWS.forEach(r=>{
+  const tr=document.createElement('tr'); tr.className='k-'+r.k; tr.dataset.sys=r.k; tr.tabIndex=0;
+  tr.innerHTML='<td class="n">'+r.n+'</td><td class="v"></td>';
+  tr.addEventListener('click',()=>setSys(r.k));
+  tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSys(r.k);}});
+  coordT.appendChild(tr); r.td=tr.children[1]; r.tr=tr;
+});
+
+function updatePanel(c){
+  ROWS.forEach(r=>{setText(r.td,r.f(c[r.k])); r.tr.classList.toggle('on',r.k===st.sys);});
+}
+
+function updateInfo(){
+  const i=INFO[st.sys];
+  const box=$('sysinfo'); box.className='box sysinfo k-'+st.sys;
+  $('sysEyebrow').textContent=tr('Aktives System')+' · '+tr(i.e);
+  $('sysTitle').textContent=tr(i.t); $('sysText').textContent=tr(i.p);
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sys===st.sys)));
+}
+
+/* ---------- 3D-Teleskop aus Airgus (airgus/static/mount3d.js, Stand 79d6afd), GPL-3.0 ----------
+   Geändert: ohne eigenen Renderer, skaliert, Polfehler und Südhalbkugel ergänzt. */
+const AirgusRig = window.THREE ? (function () {
+const SCALE = 0.38;
+const UP = new THREE.Vector3(0, 1, 0);
+const DEG = Math.PI / 180;
+
+// --- rig dimensions ------------------------------------------------------------
+const OTA = {
+  radius: 0.0925,      // tube outer diameter ~185 mm
+  length: 0.70,        // tube length ~700 mm (750 mm focal length, f/5)
+  focuserFromFront: 0.13,
+  ringsAt: [-0.14, 0.12],
+};
+const HEAD_Y = 0.98;   // tripod head height (legs half extended)
+
+const COLORS = {
+  tubeWhite: 0xf1f2f4, black: 0x1d1f24, body: 0x2b2f36, bodyLight: 0x3b414b,
+  silver: 0xc4c9d1, chrome: 0xdde1e7, camRed: 0xb3261e, warn: 0xe5484d,
+};
+
+function material(color, { metal = 0.25, rough = 0.55 } = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+}
+
+function cylinder(radius, length, color, { segments = 32, metal, rough, top } = {}) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(top ?? radius, radius, length, segments),
+    material(color, { metal, rough }),
+  );
+  mesh.castShadow = true;
+  return mesh;
+}
+
+function box(x, y, z, color, opts) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), material(color, opts));
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// Place a y-axis-aligned mesh at `center`, its axis along `dir`.
+function place(mesh, center, dir) {
+  mesh.position.copy(center);
+  mesh.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+}
+
+// Mesh positioned in a group's local frame, its axis along a local axis ("x" | "y" | "z").
+function local(group, mesh, [x, y, z], axis = "y") {
+  mesh.position.set(x, y, z);
+  if (axis === "x") mesh.rotation.z = -Math.PI / 2;
+  if (axis === "z") mesh.rotation.x = Math.PI / 2;
+  group.add(mesh);
+  return mesh;
+}
+
+class Rig {
+  constructor(parent) {
+    this.scene = new THREE.Group();
+    this.scene.scale.setScalar(SCALE);
+    parent.add(this.scene);
+    this._buildTripod();
+    this.tripod = this.scene.children[0];
+    this._buildMount();
+    this._buildOta();
+  }
+
+  // EQ6-R steel tripod: 2" stainless legs with extensions, accessory tray, north leg first.
+  _buildTripod() {
+    const g = new THREE.Group();
+    const head = cylinder(0.105, 0.07, COLORS.body, { metal: 0.4 });
+    head.position.set(0, HEAD_Y, 0);
+    g.add(head);
+    for (const az of [0, 120, 240]) {
+      const a = az * DEG;
+      const top = new THREE.Vector3(Math.sin(a) * 0.09, HEAD_Y - 0.03, -Math.cos(a) * 0.09);
+      const foot = new THREE.Vector3(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
+      const dir = top.clone().sub(foot);
+      const knee = foot.clone().addScaledVector(dir, 0.42);
+      const upper = cylinder(0.025, top.distanceTo(knee), COLORS.silver, { segments: 16, metal: 0.7, rough: 0.35 });
+      place(upper, top.clone().add(knee).multiplyScalar(0.5), dir);
+      const lower = cylinder(0.019, knee.distanceTo(foot) + 0.06, COLORS.silver, { segments: 16, metal: 0.7, rough: 0.3 });
+      place(lower, knee.clone().add(foot).multiplyScalar(0.5), dir);
+      const clamp = cylinder(0.031, 0.05, COLORS.black, { segments: 16 });
+      place(clamp, knee, dir);
+      const shoe = cylinder(0.03, 0.03, COLORS.black, { segments: 16 });
+      shoe.position.copy(foot).setY(0.015);
+      g.add(upper, lower, clamp, shoe);
+    }
+    // accessory tray on the leg spreader
+    const tray = cylinder(0.19, 0.012, COLORS.black, { segments: 3 });
+    tray.position.set(0, 0.5, 0);
+    const shaft = cylinder(0.012, HEAD_Y - 0.5, COLORS.silver, { segments: 12, metal: 0.7 });
+    shaft.position.set(0, (HEAD_Y + 0.5) / 2, 0);
+    g.add(tray, shaft);
+    this.scene.add(g);
+  }
+
+  _buildMount() {
+    const body = { metal: 0.35, rough: 0.5 };
+    // azimuth base and latitude block (fixed)
+    this.azBase = cylinder(0.095, 0.07, COLORS.body, body);
+    this.azBase.position.set(0, HEAD_Y + 0.07, 0);
+    this.altBlock = box(0.15, 0.1, 0.16, COLORS.body, body);
+    this.altBlock.position.set(0, HEAD_Y + 0.14, 0);
+    this.azKnobs = [-1, 1].map((s) => {
+      const k = cylinder(0.012, 0.09, COLORS.silver, { segments: 12, metal: 0.7 });
+      k.position.set(s * 0.06, HEAD_Y + 0.08, -0.07);
+      k.rotation.x = Math.PI / 2;
+      return k;
+    });
+    // RA axis: housing with polar-scope cap at the lower end
+    this.raHousing = cylinder(0.072, 0.30, COLORS.body, body);
+    this.raMotor = box(0.1, 0.14, 0.09, COLORS.bodyLight, body);
+    this.polarCap = cylinder(0.03, 0.04, COLORS.silver, { metal: 0.7, segments: 16 });
+    // Dec axis: housing, clutch, saddle (Vixen/Losmandy dual), counterweight shaft and 2 x 5 kg
+    this.decHousing = cylinder(0.066, 0.28, COLORS.body, body);
+    this.decClutch = cylinder(0.072, 0.03, COLORS.silver, { metal: 0.7, rough: 0.3 });
+    this.saddle = box(0.035, 0.2, 0.1, COLORS.black, { metal: 0.3 });
+    this.saddleKnob = cylinder(0.012, 0.05, COLORS.silver, { metal: 0.7, segments: 12 });
+    this.cwShaft = cylinder(0.01, 0.46, COLORS.chrome, { metal: 0.9, rough: 0.2, segments: 16 });
+    this.cwStop = cylinder(0.022, 0.02, COLORS.silver, { metal: 0.8, segments: 16 });
+    this.cws = [0, 1].map(() => cylinder(0.065, 0.052, COLORS.chrome, { metal: 0.9, rough: 0.2 }));
+    this.ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineDashedMaterial({ color: 0x5b8cff, dashSize: 0.06, gapSize: 0.05 }));
+    for (const m of [this.azBase, this.altBlock, ...this.azKnobs, this.raHousing, this.raMotor, this.polarCap,
+                     this.decHousing, this.decClutch, this.saddle, this.saddleKnob, this.cwShaft, this.cwStop,
+                     ...this.cws, this.ray]) this.scene.add(m);
+  }
+
+  // Explorer 150P in its local frame: y = optical axis (towards the sky end),
+  // x = away from the dovetail, z = side of the focuser.
+  _buildOta() {
+    const g = (this.ota = new THREE.Group());
+    const r = OTA.radius, half = OTA.length / 2;
+    const tube = local(g, cylinder(r, OTA.length - 0.07, COLORS.tubeWhite, { rough: 0.35, metal: 0.05, segments: 48 }),
+      [0, 0.01, 0]);
+    tube.material.emissive.set(0x3a3c40); // keep the white tube white on its shaded side
+    // front ring with open aperture, secondary holder and spider
+    local(g, cylinder(r + 0.004, 0.03, COLORS.black, { segments: 48 }), [0, half - 0.015, 0]);
+    const aperture = new THREE.Mesh(new THREE.CircleGeometry(r - 0.006, 48),
+      new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 1 }));
+    aperture.rotation.x = -Math.PI / 2;
+    aperture.position.y = half + 0.001;
+    g.add(aperture);
+    local(g, cylinder(0.022, 0.05, COLORS.black, { segments: 16 }), [0, half - 0.06, 0]);
+    for (const a of [0, 90, 180, 270]) {
+      const vane = box(r - 0.01, 0.025, 0.002, COLORS.black);
+      vane.position.set(Math.cos(a * DEG) * r / 2, half - 0.06, Math.sin(a * DEG) * r / 2);
+      vane.rotation.y = -a * DEG;
+      g.add(vane);
+    }
+    // primary mirror cell with collimation screws
+    local(g, cylinder(r + 0.005, 0.05, COLORS.black, { segments: 48 }), [0, -half + 0.025, 0]);
+    for (const a of [30, 150, 270]) {
+      local(g, cylinder(0.008, 0.03, COLORS.black, { segments: 10 }),
+        [Math.cos(a * DEG) * 0.055, -half - 0.012, Math.sin(a * DEG) * 0.055]);
+    }
+    // tube rings and Vixen dovetail
+    for (const y of OTA.ringsAt) {
+      local(g, cylinder(r + 0.008, 0.022, COLORS.black, { segments: 48 }), [0, y, 0]);
+      local(g, box(0.03, 0.022, 0.03, COLORS.black), [-(r + 0.015), y, 0]);
+      local(g, box(0.03, 0.022, 0.03, COLORS.black), [r + 0.015, y, 0]);
+    }
+    local(g, box(0.016, 0.36, 0.044, COLORS.silver, { metal: 0.6, rough: 0.35 }), [-(r + 0.038), -0.01, 0]);
+    // 2" Crayford focuser with camera on the side
+    const fy = half - OTA.focuserFromFront;
+    local(g, box(0.07, 0.07, 0.03, COLORS.black), [0, fy, r + 0.008]);
+    local(g, cylinder(0.032, 0.05, COLORS.black), [0, fy, r + 0.045], "z");
+    local(g, cylinder(0.026, 0.04, COLORS.silver, { metal: 0.7 }), [0, fy, r + 0.09], "z");
+    local(g, cylinder(0.008, 0.11, COLORS.silver, { metal: 0.7, segments: 12 }), [0, fy - 0.035, r + 0.04], "x");
+    this.camera3d = local(g, cylinder(0.039, 0.05, COLORS.camRed, { metal: 0.4 }), [0, fy, r + 0.135], "z");
+    local(g, cylinder(0.039, 0.012, COLORS.black), [0, fy, r + 0.166], "z");
+    // guide scope on top of the rings (opposite the dovetail)
+    const gx = r + 0.065;
+    local(g, box(0.012, 0.2, 0.04, COLORS.black), [r + 0.022, 0, 0]);
+    for (const y of [-0.06, 0.06]) local(g, cylinder(0.032, 0.015, COLORS.black, { segments: 24 }), [gx, y, 0]);
+    local(g, cylinder(0.026, 0.2, COLORS.black, { segments: 24 }), [gx, 0.0, 0]);
+    local(g, cylinder(0.03, 0.04, COLORS.black, { segments: 24 }), [gx, 0.12, 0]);
+    local(g, cylinder(0.02, 0.035, COLORS.camRed, { segments: 20 }), [gx, -0.12, 0]);
+    this.scene.add(g);
+  }
+
+  update({ ha, dec, pier, lat, q, dAz }) {
+    const known = ha !== null && ha !== undefined && dec !== null && dec !== undefined;
+    const phi = (lat ?? 51) * DEG;
+    const h = known ? ha * 15 * DEG : -90 * DEG; // park: pointing at the pole, counterweight down
+    const d = known ? dec * DEG : 90 * DEG;
+    const side = pier === "East" ? -1 : 1;
+
+    const P = new THREE.Vector3(0, Math.sin(phi), -Math.cos(phi)).applyQuaternion(q); // polar axis (up = north celestial pole)
+    const X = new THREE.Vector3(0, Math.cos(phi), Math.sin(phi)).applyQuaternion(q);  // equator on the meridian
+    const Y = new THREE.Vector3(-1, 0, 0).applyQuaternion(q);                         // west
+    const u = P.clone().multiplyScalar(lat < 0 ? -1 : 1); // elevated pole (model extended to the south)
+    const e = (a) => X.clone().multiplyScalar(Math.cos(a)).add(Y.clone().multiplyScalar(Math.sin(a)));
+    const p = e(h).multiplyScalar(Math.cos(d)).add(P.clone().multiplyScalar(Math.sin(d))).normalize();
+    const o = e(h + Math.PI / 2).multiplyScalar(side).normalize(); // dec axis, telescope end
+    const n = o.clone().cross(p).normalize();
+
+    // RA axis pivots in the latitude block
+    const M = new THREE.Vector3(0, HEAD_Y + 0.2, 0);
+    place(this.raHousing, M, u);
+    place(this.polarCap, M.clone().addScaledVector(u, -0.17), u);
+    this.raMotor.position.copy(M.clone().addScaledVector(u, 0.03).add(new THREE.Vector3(0, -0.05, 0)));
+    this.raMotor.quaternion.setFromUnitVectors(UP, u);
+    // Dec housing on top of the RA axis, rotating with it
+    const D = M.clone().addScaledVector(u, 0.2);
+    place(this.decHousing, D, o);
+    place(this.decClutch, D.clone().addScaledVector(o, 0.1), o);
+    const S = D.clone().addScaledVector(o, 0.157);
+    this.saddle.position.copy(S);
+    this.saddle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(o, p, n));
+    place(this.saddleKnob, S.clone().addScaledVector(n, 0.07), n);
+    // counterweight shaft with two 5 kg weights and safety stop
+    const shaftStart = D.clone().addScaledVector(o, -0.14);
+    place(this.cwShaft, shaftStart.clone().addScaledVector(o, -0.23), o);
+    place(this.cwStop, shaftStart.clone().addScaledVector(o, -0.46), o);
+    this.cws.forEach((cw, i) => place(cw, shaftStart.clone().addScaledVector(o, -(0.3 + i * 0.056)), o));
+
+    // OTA: dovetail on the saddle, tube axis along p, focuser to the side (n)
+    // saddle face (half its thickness) + tube radius + ring foot and dovetail below the tube
+    this.ota.position.copy(S).addScaledVector(o, 0.0175 + OTA.radius + 0.046).addScaledVector(p, 0.04);
+    this.ota.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(o, p, n));
+    // adjuster turns with the azimuth error, tripod stands with one leg towards the pole
+    const az = -dAz * DEG + (lat < 0 ? Math.PI : 0), turn = (v) => v.applyAxisAngle(UP, az);
+    this.tripod.rotation.y = lat < 0 ? Math.PI : 0;
+    this.altBlock.rotation.y = az;
+    this.azKnobs.forEach((k, i) => {
+      k.position.copy(turn(new THREE.Vector3(i ? 0.06 : -0.06, HEAD_Y + 0.08, -0.07)));
+      k.quaternion.setFromUnitVectors(UP, turn(new THREE.Vector3(0, 0, 1)));
+    });
+    this.ray.visible = false;
+    this.counterweightUp = known && o.y < -0.05; // counterweight is at -o
+    for (const cw of this.cws) cw.material.color.set(this.counterweightUp ? COLORS.warn : COLORS.chrome);
+    // intersection of RA and Dec axis = centre of the celestial sphere
+    this.scene.position.copy(D).multiplyScalar(-SCALE);
+    const world = (v) => v.clone().sub(D).multiplyScalar(SCALE);
+    return { P, u, o, p, knobs: world(this.azKnobs[1].position), block: world(this.altBlock.position) };
+  }
+
+}
+
+// Nicht aus Airgus: generische Einarm-Alt-Az-Montierung mit demselben Stativ und Tubus
+class AltAz {
+  constructor(parent) {
+    const g = (this.scene = new THREE.Group());
+    g.scale.setScalar(SCALE);
+    parent.add(g);
+    Rig.prototype._buildTripod.call(this);
+    Rig.prototype._buildOta.call(this);
+    const metal = { metal: 0.35, rough: 0.5 }, D = (this.D = new THREE.Vector3(0, HEAD_Y + 0.34, 0));
+    const base = cylinder(0.12, 0.08, COLORS.body, metal);
+    base.position.set(0, HEAD_Y + 0.075, 0);
+    const column = cylinder(0.065, 0.26, COLORS.bodyLight, metal);
+    column.position.set(0, HEAD_Y + 0.21, 0);
+    this.housing = cylinder(0.072, 0.28, COLORS.body, metal);
+    this.clutch = cylinder(0.078, 0.03, COLORS.silver, { metal: 0.7, rough: 0.3 });
+    this.cap = cylinder(0.05, 0.03, COLORS.silver, { metal: 0.7, rough: 0.3 });
+    this.saddle = box(0.035, 0.2, 0.1, COLORS.black, { metal: 0.3 });
+    g.add(base, column, this.housing, this.clutch, this.cap, this.saddle);
+    g.position.copy(D).multiplyScalar(-SCALE);
+  }
+  update(azDeg, altDeg) {
+    const A = azDeg * DEG, h = altDeg * DEG, D = this.D;
+    const o = new THREE.Vector3(Math.cos(A), 0, Math.sin(A)); // altitude axis, telescope end
+    const p = new THREE.Vector3(Math.cos(h) * Math.sin(A), Math.sin(h), -Math.cos(h) * Math.cos(A));
+    const n = o.clone().cross(p).normalize(), frame = new THREE.Matrix4().makeBasis(o, p, n);
+    place(this.housing, D, o);
+    place(this.clutch, D.clone().addScaledVector(o, 0.1), o);
+    place(this.cap, D.clone().addScaledVector(o, -0.155), o);
+    const S = D.clone().addScaledVector(o, 0.157);
+    this.saddle.position.copy(S);
+    this.saddle.quaternion.setFromRotationMatrix(frame);
+    this.ota.position.copy(S).addScaledVector(o, 0.0175 + OTA.radius + 0.046).addScaledVector(p, 0.04);
+    this.ota.quaternion.setFromRotationMatrix(frame);
+    return { o, p };
+  }
+}
+Rig.AltAz = AltAz;
+return Rig;
+})() : null;
+
+/* ---------- Montierungswinkel ---------- */
+// Je View: erlaubte Systeme, Legenden-Einträge, Kameras und Anfangszustand
+const showSet=(...on)=>{const o={};['hor','ha','eq','ecl','gal','mw','axes','azalt','rig','stars'].forEach(k=>o[k]=on.includes(k));return o;};
+const MODES={
+  all:  {systems:['hor','ha','eq','ecl','gal'], items:['hor','ha','eq','ecl','gal','mw','axes','azalt','rig','stars'], sys:'ha', start:'out',
+         cams:{out:'Himmelskugel',mount:'Montierung',alt:'Polhöhe',az:'Azimut',ra:'RA-Winkel',dec:'Dec-Winkel',in:'Beobachter'}, show:st.show},
+  pa:   {systems:['hor','ha'], items:['hor','ha','axes','rig','stars'], sys:'hor', start:'earth',
+         cams:{earth:'Erdkugel',site:'Standort',out:'Himmelskugel',mount:'Montierung',alt:'Polhöhe',az:'Azimut'}, show:showSet('hor','ha','axes','rig','stars')},
+  eq:   {systems:['ha','eq'], items:['ha','eq','axes','rig','stars'], sys:'ha', start:'mount',
+         cams:{out:'Himmelskugel',mount:'Montierung',ra:'RA-Winkel',dec:'Dec-Winkel'}, show:showSet('ha','eq','axes','rig','stars')},
+  altaz:{systems:['hor'], items:['hor','azalt','rig','stars'], sys:'hor', start:'mount',
+         cams:{out:'Himmelskugel',mount:'Montierung',az:'Azimut',alt:'Höhe'}, show:showSet('hor','azalt','rig','stars')},
+};
+// v: In welcher Kamera welcher View der Winkel erscheint
+const ANG=[
+  {id:'lat', n:'Geografische Breite φ',col:'#c5f06a', v:{pa:'earth'}},
+  {id:'alt', n:'Polhöhe',            col:'#c5f06a', v:{all:'out mount alt', pa:'earth site out mount alt'}},
+  {id:'zen', n:'Zenit → RA-Achse',   col:'#8fe09b', v:{all:'alt', pa:'earth site alt'}},
+  {id:'daz', n:'Azimutfehler ΔAz',   col:'#ff9d4d', v:{all:'mount az', pa:'earth site out mount az'}},
+  {id:'dalt',n:'Höhenfehler ΔAlt',   col:'#ff78b4', v:{all:'mount alt', pa:'earth site out mount alt'}},
+  {id:'err', n:'Polfehler gesamt',   col:'#ff5a5a', v:{all:'out', pa:'earth site out mount'}},
+  {id:'ha',  n:'Stundenwinkel H',    col:'#5fe0d4', v:{all:'out mount ra', eq:'out mount ra'}},
+  {id:'dec', n:'Deklination δ',      col:'#ffd25e', v:{all:'out mount dec', eq:'out mount dec'}},
+  {id:'pd',  n:'Poldistanz',         col:'#f09ae2', v:{all:'dec', eq:'dec'}},
+  {id:'perp',n:'RA-Achse ⊥ Dec-Achse',col:'#9fd0ff',v:{all:'ra dec', eq:'ra dec'}},
+  {id:'aa',  n:'Azimut A',           col:'#8fe09b', v:{altaz:'out mount az'}},
+  {id:'ah',  n:'Höhe h',             col:'#ffd25e', v:{altaz:'out mount alt'}},
+  {id:'az90',n:'Zenitdistanz',       col:'#f09ae2', v:{altaz:'alt'}},
+  {id:'aperp',n:'Azimut- ⊥ Höhenachse',col:'#9fd0ff',v:{altaz:'mount'}},
+];
+const ANGLE={};
+ANG.forEach(a=>{
+  ANGLE[a.id]=a; a.on=true; a.deg=0;
+  const row=document.createElement('label');
+  row.innerHTML='<input type="checkbox" id="a-'+a.id+'" checked><span class="sw" style="--sw:'+a.col+'"></span><span class="an">'+a.n+'</span><span class="av"></span>';
+  row.firstChild.addEventListener('change',e=>{a.on=e.target.checked; update();});
+  $('angleItems').appendChild(row); a.row=row; a.out=row.lastChild;
+});
+const FOCUS={mount:1,alt:1,az:1,ra:1,dec:1};
+const inFocus=()=>!!FOCUS[st.view];
+const angleIn=a=>(a.v[st.mode]||'').split(' ').includes(st.view);
+const angleShown=a=>a.on&&angleIn(a);
+const inMode=(...m)=>m.includes(st.mode);
+const fmtSigned=d=>{const r=Math.round(d*100)/100; return (r>0?'+':r<0?minus:'±')+num(Math.abs(r),2)+'°';};
+const fmtArcmin=d=>d<1?num(d*60,1)+'′':num(d,2)+'°';
+
+/* Präzession J2000 → heutiges Äquinoktium (IAU 1976), nötig für den Polsucher */
+function precess(raH,decD,date){
+  const T=(date.getTime()/86400000+2440587.5-2451545)/36525, as=D2R/3600;
+  const zeta=(2306.2181*T+0.30188*T*T+0.017998*T*T*T)*as, z=(2306.2181*T+1.09468*T*T+0.018203*T*T*T)*as;
+  const th=(2004.3109*T-0.42665*T*T-0.041833*T*T*T)*as, a=raH*15*D2R+zeta, d=decD*D2R;
+  const A=Math.cos(d)*Math.sin(a), B=Math.cos(th)*Math.cos(d)*Math.cos(a)-Math.sin(th)*Math.sin(d);
+  const C=Math.sin(th)*Math.cos(d)*Math.cos(a)+Math.cos(th)*Math.sin(d);
+  return {ra:wrap360((Math.atan2(A,B)+z)*R2D)/15, dec:Math.asin(C)*R2D};
+}
+const TODAY=new Date();
+const POLSTAR={n:Object.assign({name:'Polaris'},precess(2.530301,89.264109,TODAY)), s:Object.assign({name:'σ Octantis'},precess(21.146347,-88.956499,TODAY))};
+
+let arcSamples=[], placePanel=true, rowKey='';
+let rig, azRig, rigWrap, mountFrame, angGroup, angArcs, mountState;
+const angleLabels={}, mountLabels={};
+
+function initMount(){
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8890a0,1.0));
+  const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(2.5,5,3); scene.add(sun);
+  rigWrap=new THREE.Group(); scene.add(rigWrap);
+  rig=new AirgusRig(rigWrap);
+  azRig=new AirgusRig.AltAz(rigWrap);
+  angGroup=new THREE.Group(); scene.add(angGroup);
+  angArcs=new THREE.Group(); angGroup.add(angArcs);
+  const mk=(id,text,cls,test,prio)=>{const L=addLabel(text,angGroup,new V(),cls,test); L.mount=true; L.prio=prio; mountLabels[id]=L;};
+  ANG.forEach(a=>{
+    const L=addLabel('',angGroup,new V(),'chip angle',()=>angleShown(a)&&!a.empty);
+    L.mount=true; L.prio=5; L.el.style.color=a.col; angleLabels[a.id]=L;
+  });
+  mk('ra','RA-Achse','chip',()=>st.show.axes&&st.view!=='az',4);
+  mk('dec','Dec-Achse','chip dec',()=>st.show.axes&&st.view!=='az'&&st.view!=='alt',4);
+  mk('pole','','pole big',()=>(inMode('pa')&&st.view!=='out')||(inMode('all')&&['mount','alt','az'].includes(st.view)),6);
+  mk('zen','Zenit','hor',()=>!inMode('eq')&&(st.view==='alt'||st.view==='mount'),2);
+  mk('opt','Optische Achse','chip',()=>!isParked()&&(['mount','dec'].includes(st.view)||(inMode('altaz')&&st.view==='alt')),3);
+  mk('h0','H = 0 (Meridian)','ha chip',()=>inMode('all','eq')&&['mount','ra'].includes(st.view),3);
+  mk('knobs','Azimut-Schrauben','chip',()=>inMode('all','pa')&&st.view==='az',3);
+  mk('block','Polhöhen-Verstellung','chip',()=>inMode('all','pa')&&st.view==='alt',3);
+  [['N',0,-1],['O',1,0],['S',0,1],['W',-1,0]].forEach(([t,x,z])=>{mk('c'+t,t,'hor big',()=>inFocus()&&!inMode('eq'),1); mountLabels['c'+t].pos.set(x*.64,0,z*.64);});
+}
+
+function updateMount(c){
+  const north=st.lat>=0, sg=north?1:-1, phi=st.lat*D2R;
+  const q=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),-st.dAz*D2R)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new V(1,0,0),sg*st.dAlt*D2R));
+  const H=c.ha.lon*D2R, dec=c.ha.lat*D2R;
+  const parked=isParked(); // Parkposition: Tubus zum Pol, Gegengewicht unten
+  // Säulenseite von Hand gibt es nur in Übersicht und EQ-Mount
+  const pier=parked?'West':(st.pier==='auto'||inMode('pa'))?(H<0?'West':'East'):st.pier;
+  const pose={ha:c.ha.lon/15, dec:c.ha.lat, pier, lat:st.lat, q, dAz:st.dAz};
+  const r=rig.update(pose);
+  const altaz=inMode('altaz'), ar=azRig.update(c.hor.lon,c.hor.lat), sight=altaz?ar.p:r.p;
+  rig.scene.visible=!altaz; azRig.scene.visible=altaz;
+  mountFrame.matrix.makeRotationFromQuaternion(q).multiply(eqFrame.matrix);
+  mountFrame.matrixWorldNeedsUpdate=true;
+  const trueP=new V(0,Math.sin(phi),-Math.cos(phi)), pole=trueP.clone().multiplyScalar(sg);
+  const aim=DIR.hor(c.hor.lon*D2R,c.hor.lat*D2R); const star=new V(aim.x,aim.z,-aim.y);
+  // atan2 bleibt auch bei wenigen Bogensekunden genau (acos nicht)
+  const between=(a,b)=>Math.atan2(a.clone().cross(b).length(),a.dot(b))*R2D;
+  mountState={q,r,ar,pose,pole,star,pier,polErr:between(pole,r.u),miss:between(star,r.p)};
+
+  arcSamples=[];
+  while(angArcs.children.length){const o=angArcs.children.pop(); o.geometry.dispose(); o.material.dispose();}
+  const ref=(a,b,color,op)=>{
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineDashedMaterial({color,transparent:true,opacity:op,dashSize:.022,gapSize:.016}));
+    l.computeLineDistances(); angArcs.add(l);
+  };
+  // Winkel als Bogen plus halbtransparenter Sektor
+  const angle=(id,deg,text,rad,fn,tag)=>{
+    const a=ANGLE[id], L=angleLabels[id], zero=Math.abs(deg)<0.005;
+    a.deg=deg; setText(a.out,text); a.empty=zero&&!['alt','az'].includes(st.view)&&!(inEarth()&&(id==='lat'||id==='alt')); // am Äquator sind 0° die Aussage
+    setText(L.el,tr(tag)+' '+text); L.pos.copy(fn(.5)).multiplyScalar(rad+.065);
+    if(inEarth()||!angleShown(a)||zero) return;
+    const pts=arcPts(t=>fn(t).multiplyScalar(rad),Math.max(10,Math.ceil(Math.abs(deg)/3))), v=[];
+    for(let i=0;i<pts.length-1;i++) v.push(0,0,0,pts[i].x,pts[i].y,pts[i].z,pts[i+1].x,pts[i+1].y,pts[i+1].z);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));
+    m.renderOrder=12; angArcs.add(m);
+    arcSamples.push(...pts);
+    const t=tube(pts,a.col,0.0048); t.renderOrder=31; angArcs.add(t);
+  };
+  // Richtung im Horizontsystem, gezählt ab der Richtung des sichtbaren Pols
+  const vec=(az,h)=>new V(0,Math.sin(h*D2R),-sg*Math.cos(h*D2R)).applyAxisAngle(new V(0,1,0),-az*D2R);
+  const alt0=Math.abs(st.lat), alt=alt0+st.dAlt, eH=a=>DIR.ha(a,0).applyMatrix4(mountFrame.matrix), zenith=new V(0,1,0);
+  angle('lat',st.lat,fmtGeo(st.lat,'N','S'),.5,t=>vec(0,0),'Breite φ');
+  angle('alt',alt,fmtDeg(alt),.50,t=>vec(st.dAz,alt*t),'Polhöhe');
+  angle('zen',90-alt,fmtDeg(90-alt),.36,t=>vec(st.dAz,90+(alt-90)*t),'Zenit → RA');
+  angle('daz',st.dAz,fmtSigned(st.dAz),.60,t=>vec(st.dAz*t,0),'ΔAz');
+  angle('dalt',st.dAlt,fmtSigned(st.dAlt),.62,t=>vec(st.dAz,alt0+st.dAlt*t),'ΔAlt');
+  angle('err',mountState.polErr,fmtArcmin(mountState.polErr),.78,t=>pole.clone().lerp(r.u,t).normalize(),'Polfehler');
+  angle('ha',c.ha.lon,fmtHMsigned(c.ha.lon/15)+' = '+fmtDeg(c.ha.lon),.38,t=>eH(H*t),'H');
+  angle('dec',c.ha.lat,fmtDeg(c.ha.lat),.46,t=>DIR.ha(H,dec*t).applyMatrix4(mountFrame.matrix),'δ');
+  angle('pd',90-sg*c.ha.lat,fmtDeg(90-sg*c.ha.lat),.31,t=>DIR.ha(H,sg*Math.PI/2+(dec-sg*Math.PI/2)*t).applyMatrix4(mountFrame.matrix),'Poldistanz');
+  angle('perp',90,fmtDeg(90),.25,t=>r.o.clone().multiplyScalar(Math.cos(t*Math.PI/2)).addScaledVector(r.u,Math.sin(t*Math.PI/2)),'RA ⊥ Dec');
+
+  const head=t=>new V(Math.sin(c.hor.lon*D2R*t),0,-Math.cos(c.hor.lon*D2R*t)), hh=c.hor.lat*D2R;
+  angle('aa',c.hor.lon,fmtDeg(c.hor.lon),.54,head,'A');
+  angle('ah',c.hor.lat,fmtDeg(c.hor.lat),.44,t=>head(1).multiplyScalar(Math.cos(hh*t)).addScaledVector(zenith,Math.sin(hh*t)),'h');
+  angle('az90',90-c.hor.lat,fmtDeg(90-c.hor.lat),.34,t=>{const e=Math.PI/2+(hh-Math.PI/2)*t; return head(1).multiplyScalar(Math.cos(e)).addScaledVector(zenith,Math.sin(e));},'Zenitdistanz');
+  angle('aperp',90,fmtDeg(90),.25,t=>ar.o.clone().multiplyScalar(-Math.cos(t*Math.PI/2)).addScaledVector(zenith,Math.sin(t*Math.PI/2)),'Az ⊥ Höhe');
+
+  const o=new V();
+  if(st.view!=='in'){
+    if(!parked) ref(o,sight.clone(),0xffd25e,.9);
+    if(inMode('all','eq')&&['out','mount','ra','dec'].includes(st.view)){ ref(o,eH(0).multiplyScalar(.5),0x5fe0d4,.7); ref(o,eH(H).multiplyScalar(.55),0x5fe0d4,.7); }
+    if(inMode('all','pa')&&st.view!=='ra'&&st.view!=='dec'){
+      ref(o,vec(0,0).multiplyScalar(.66),0xffffff,.6); ref(o,vec(st.dAz,0).multiplyScalar(.66),0xff9d4d,.8);
+      ref(o,pole.clone(),0xff78b4,.9);
+      const tip=pole.clone().multiplyScalar(st.view==='out'?1:.74), cone=new THREE.Mesh(new THREE.ConeGeometry(.026,.08,18),new THREE.MeshBasicMaterial({color:POLE_COL,depthTest:false,transparent:true}));
+      place3(cone,tip.addScaledVector(pole,-.04),pole); cone.renderOrder=32; angArcs.add(cone); ref(o,zenith.clone().multiplyScalar(.66),0x8fe09b,.6);
+    }
+    if(altaz){ ref(o,head(0).multiplyScalar(.62),0xffffff,.6); ref(o,head(1).multiplyScalar(.62),0x8fe09b,.8); ref(o,zenith.clone().multiplyScalar(.66),0x8fe09b,.6); }
+    if(inFocus()&&!inMode('eq')){
+      const ring=new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts(t=>new V(Math.sin(t*TAU),0,-Math.cos(t*TAU)).multiplyScalar(.6),120)),new THREE.LineBasicMaterial({color:COL.hor,transparent:true,opacity:.45}));
+      angArcs.add(ring);
+    }
+  }
+  const L=mountLabels;
+  L.ra.pos.copy(r.u).multiplyScalar(.70); L.dec.pos.copy(r.o).multiplyScalar(-.42);
+  L.pole.pos.copy(pole).multiplyScalar(.78); setText(L.pole.el,(north?'NCP':'SCP'));
+  L.zen.pos.copy(zenith).multiplyScalar(.62); L.opt.pos.copy(sight).multiplyScalar(.6); L.h0.pos.copy(eH(0)).multiplyScalar(.54);
+  L.knobs.pos.copy(r.knobs); L.block.pos.copy(r.block);
+
+  ANG.forEach(a=>{a.row.hidden=!angleIn(a)||a.empty;}); // abgewählte bleiben stehen, damit man sie wieder einschalten kann
+  $('angles').hidden=ANG.every(a=>a.row.hidden);
+  const key=st.view+ANG.map(a=>+a.row.hidden).join(''); if(key!==rowKey){rowKey=key; placePanel=true;}
+  updateScope(q);
+  setText($('dazO'),fmtSigned(st.dAz)); setText($('daltO'),fmtSigned(st.dAlt));
+  setText($('altSet'),fmtDeg(alt0)); setText($('polErrO'),fmtArcmin(mountState.polErr)); setText($('missO'),fmtArcmin(mountState.miss));
+  setText($('pierO'),tr(pier==='West'?'Pier West':'Pier Ost')+', '+tr(Math.abs(r.o.x)<0.02?'Tubus über der Säule':r.o.x<0?'Tubus westlich der Säule':'Tubus östlich der Säule')); // bei |H| > 6 h liegt der Tubus räumlich auf der anderen Seite
+  const warn=[]; if(rig.counterweightUp) warn.push('Das Gegengewicht steht über der RA-Achse.');
+  setText($('mountWarn'),warn.map(tr).join(' ')); $('mountWarn').hidden=!warn.length;
+}
+
+/* Blick entlang der (evtl. falsch ausgerichteten) RA-Achse */
+function updateScope(q){
+  const north=st.lat>=0, sg=north?1:-1, p=st.lat*D2R, S=POLSTAR[north?'n':'s'], k=90/2; // 2° Gesichtsfeldradius
+  const u=new V(0,Math.sin(p),-Math.cos(p)).multiplyScalar(sg), right=new V(sg,0,0), up=new V(0,Math.cos(p),Math.sin(p));
+  const Ha=(st.lst-S.ra)*15*D2R, star=DIR.ha(Ha,S.dec*D2R).applyMatrix4(eqFrame.matrix), flip=st.scopeInv?-1:1;
+  const proj=(v,f)=>{const r=f?right.clone().applyQuaternion(q):right, y=f?up.clone().applyQuaternion(q):up, a=f?u.clone().applyQuaternion(q):u, z=v.dot(a); return [flip*v.dot(r)/z*R2D*k,-flip*v.dot(y)/z*R2D*k];};
+  const ideal=proj(star,false), cur=proj(star,true), pol=proj(u,true), rho=(90-Math.abs(S.dec));
+  const inside=a=>Math.hypot(a[0],a[1])<=92;
+  if(!$('scopeLive')){
+  let s='<circle r="96" fill="var(--scene-bg)" stroke="var(--line)" stroke-width="2"/>';
+  for(let i=0;i<72;i++){const a=i*TAU/72, r0=i%6?88:82; s+='<line x1="'+Math.sin(a)*r0+'" y1="'+(-Math.cos(a)*r0)+'" x2="'+Math.sin(a)*94+'" y2="'+(-Math.cos(a)*94)+'" stroke="var(--scene-fg)" opacity="'+(i%6?.3:.7)+'"/>';}
+  [['12',0,-70],['3',71,0],['6',0,71],['9',-71,0]].forEach(([t,x,y])=>{s+='<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="12" fill="var(--scene-fg)" opacity=".75">'+t+'</text>';});
+  s+='<path d="M-58 0H58M0 -58V58" stroke="var(--scene-fg)" opacity=".35"/>';
+  $('scope').innerHTML=s+'<g id="scopeLive"></g>';
+  }
+  [ideal,cur,pol].forEach(a=>{a[0]=+a[0].toFixed(1);a[1]=+a[1].toFixed(1);});
+  let s='';
+  s+='<circle r="'+rho*k+'" fill="none" stroke="var(--scene-fg)" opacity=".8"/>';
+  s+='<circle cx="'+ideal[0]+'" cy="'+ideal[1]+'" r="7" fill="none" stroke="var(--s-ha)" stroke-width="2"/>';
+  if(inside(pol)) s+='<path d="M'+(pol[0]-5)+' '+(pol[1]-5)+'l10 10M'+(pol[0]+5)+' '+(pol[1]-5)+'l-10 10" stroke="var(--s-pole)" stroke-width="2"/>';
+  if(inside(cur)) s+='<circle cx="'+cur[0]+'" cy="'+cur[1]+'" r="3.6" fill="var(--s-mark)"/>';
+  else{const a=Math.atan2(cur[1],cur[0])*R2D; s+='<path d="M96 0l-14 -7v14z" fill="var(--s-mark)" transform="rotate('+a+')"/>';}
+  const live=$('scopeLive'); if(live._s!==s){live._s=s; live.innerHTML=s;}
+  let m=Math.round(wrap360(Math.atan2(ideal[0],-ideal[1])*R2D)*2)%720;
+  setText($('clockO'),(Math.floor(m/60)||12)+':'+pad(m%60)+tr(' Uhr'));
+  setText($('starHO'),fmtHM(st.lst-S.ra)+' = '+fmtDeg(wrap360((st.lst-S.ra)*15)));
+  setText($('rhoO'),num(rho*60,1)+'′ = '+num(rho,2)+'°');
+  document.querySelectorAll('.starname').forEach(e=>setText(e,S.name));
+  setText($('scopeState'),tr(inside(cur)?(Math.hypot(cur[0]-ideal[0],cur[1]-ideal[1])<.3?'Ausgerichtet: Der Stern sitzt in der Markierung.':'Mit ΔAz und ΔAlt den Stern in die Markierung bringen.'):'Der Stern ist außerhalb des Gesichtsfelds (Pfeil).'));
+}
+
+/* ---------- Erdkugel für Polar Alignment ----------
+   Eigene Szene: Die Erdachse steht fest senkrecht, der Standort wandert über die Kugel. */
+// grob vereinfachte Umrisse, je Polygon "Länge,Breite Länge,Breite …"
+const LAND=[
+ // Eurasien
+ '-9,37 -9.5,39 -9,43.5 -2,43.5 -1,46 -4.5,48.4 -1.5,49.5 1.5,50 4,52 6,53.4 8.5,53.9 8,56.8 10.5,57.6 10.7,55.5 10,54.6 14,54 19,54.5 21,55.5 21,57.5 24,57.2 24,59.3 28,59.5 29.5,60.2 23,59.9 21.5,61 21,63 25,65.3 22,65.7 18,63 17.3,61 18.7,59.7 16.5,56.5 14,55.4 12.5,56.2 11,59 8,58 5.3,59 5,62 10,63.8 14,67.5 19,70 26,71 31,70.2 41,67.8 40,66.2 34,66.5 38,64.3 44,66.5 44,68.5 54,68.3 60,69.8 67,68.8 69,73 73,72.5 73,67.5 76,72.5 87,75 104,77.6 113,73.8 129,73 140,72.8 152,71 160,70 170,70 180,68.8 190,66.2 187,64.5 181,64.5 179,62.5 170,60 163,59.8 162,56 159,53 156.7,51 156,57 163,61.5 156,61.5 151,59 142,59 135,54.7 141,53 140,48.5 135,43.5 131,42.7 128,40 129.4,36 126.5,34.5 126,37.7 125,39.7 121,39 122,40.7 118,39 120,37.5 122.5,37.2 119.5,35 121.9,31 121,28 117,23.5 113,22 110,21 108,21.5 106,20 109,13 106,10 105,8.7 100.5,13.3 99.5,10 103.5,4 104,1.3 101,2.5 98.3,8 98,16 94.5,16 94,19 91.5,22.5 87,21.5 80,15.5 80,10.5 77.5,8 73,16 72.7,21 70,21 67,25 57.5,25.5 56.5,27 51.5,27.8 48.5,30 50,26.5 51.5,25 54,24 56.3,26 59.7,22.5 55,17 52,16 45,12.8 43,13 39,21.5 35,28 34.3,31.2 35,33 36,36.8 31,36.3 27.5,36.8 26.3,40 29,41 35,42 41.5,41.5 40,43.5 37,45 39,47.2 35,46.3 36,45.2 33.5,44.4 33,46.2 30.5,46.5 28,43.5 28.5,41.2 26,40.8 23.7,40.4 24,38 23,36.5 21,38 19.4,40.3 19.3,42 15,44.3 13.7,45.7 12.3,45.4 12.4,44.2 16,42 18.5,40 16.8,40.4 17,39 15.7,38 16,39.5 12,41.8 10,44 8,43.9 4,43.5 3,42.2 0,39.5 -0.5,38 -2,36.8 -5.6,36 -7,37.2',
+ // Afrika, Madagaskar
+ '-6,35.8 0,36 10,37.3 11,34 15,32.4 19,30.3 22,32.8 29,31 32.3,31.3 32.6,30 34,28 37,22 39,16 43,12.5 44,10.5 51,11.8 47,4 41,-2 39,-7 40.5,-15 35,-20 35.5,-24 32.5,-26 31,-30 26,-34 20,-34.8 18,-33.5 15,-27 12,-18 13.5,-11 12,-6 9,-1 9.8,3.5 6,4.3 1,6 -4,5.2 -8,4.4 -13,8 -17.2,14.7 -16,19 -16.5,22 -13,27.7 -9.8,29.8 -9.5,32',
+ '49.3,-12 50.4,-15.5 47,-25 44.5,-25 43.3,-22 44.4,-16.5 47,-15',
+ // Nordamerika
+ '-168,65.6 -166,68.5 -156,71.3 -141,69.6 -128,70 -115,68.8 -101,67.8 -95,71.5 -87,68 -82,69.5 -86,66 -93,62 -94,58.5 -88,56.5 -82.5,55 -82,52.5 -79.5,51.5 -78.5,55 -77,58 -78,62.3 -73,62 -69.5,59 -64.5,60.3 -62,56 -56,52.5 -60,50.2 -66.5,50.2 -70,47.5 -65,49 -64,46 -61,45.5 -66,43.5 -67,44.8 -70.5,43 -70,41.7 -74,40.5 -76,38 -75.5,35.3 -81,31.5 -80,26.5 -81,25.2 -82.8,28 -84,30 -89.5,30.2 -94,29.5 -97.3,27.5 -97.7,22 -95,18.6 -91,19 -90,21.2 -87,21.3 -88.3,16 -83.5,15 -83.5,10.5 -81,8.8 -78,9.4 -77.3,8.3 -78.3,8 -80,7.3 -85.7,10 -87.5,13 -92,14.5 -96,15.7 -105,19.5 -105.5,22.5 -110,27 -114.8,31.5 -110,23.3 -114,27.5 -117,32.5 -120.5,34.5 -124,39 -124.5,43 -124.5,48.3 -123,49 -128,51.5 -131,55.5 -136,58.3 -140,59.8 -146,61 -152,59.5 -158,56 -164,54.8 -157.5,58.5 -162,59 -165,62 -161,64.5',
+ // Arktische Inseln, Grönland, Island
+ '-68,62.5 -62,66.5 -68,70 -80,73.5 -89,71 -78,67 -73,65', '-117,71 -108,73 -104,69 -116,69.5', '-90,77 -70,82.8 -62,82 -80,74.8 -88,76',
+ '-45,60 -42,63 -33,68 -22,70.5 -18,76 -12,81.5 -30,83.5 -48,82.5 -62,81.8 -73,78 -62,76 -55,73 -54,69 -52,65 -50,62',
+ '-24,65.5 -22,66.3 -15,66.3 -13.7,65 -19,63.4 -22.7,63.9',
+ // Südamerika
+ '-77.5,8.5 -75,10.8 -71.5,12.3 -62,10.6 -52,5 -50,0.5 -44,-2.5 -35.2,-5.5 -35,-9 -39,-13.5 -41,-22 -48,-25.5 -48.7,-28.5 -53.5,-33.8 -58.3,-34.5 -56.8,-36.5 -62,-39 -65,-41 -67.5,-46 -65.8,-47.5 -69,-51 -68.5,-53 -65.2,-54.7 -70,-55.2 -74.5,-52 -75.5,-47 -73.5,-41 -73.5,-37 -71.5,-31 -70.3,-18.5 -76,-14 -81,-6 -80.5,-1 -78.5,2.5 -77.3,6.5',
+ // Australien, Neuseeland, Antarktis
+ '113.5,-22 114.2,-26.5 115.7,-32 115,-34.3 118,-35 124,-33.8 131,-31.5 135.5,-35 138,-32.8 138,-35.5 140,-38 146.5,-39 150,-37.5 153,-31 153.3,-25 146,-19 145.5,-15 142.5,-10.8 141.5,-13 140.5,-17.5 136,-15.5 136.5,-12 131,-11.3 129.5,-15 126,-14 122,-17.5 117,-20.7',
+ '145,-40.8 148,-41 147,-43.6', '172.7,-34.5 178.5,-37.7 175,-41.5 173.8,-39.2 175,-37.5', '172.7,-40.6 174,-41.5 169.5,-46.6 166.5,-45.8',
+ '-180,-90 -180,-78 -160,-78 -150,-76 -130,-74 -100,-73 -80,-73 -65,-68 -58,-63.5 -62,-70 -60,-75 -45,-78 -30,-77 -15,-72 0,-70 30,-69 55,-66.5 80,-68 100,-66 130,-66.3 150,-68.5 165,-71 163,-77 180,-78 180,-90',
+ // Inseln
+ '-5.5,50 1.4,51.2 1.7,52.8 0,53.7 -2,56 -1.8,57.6 -5,58.6 -6.2,56.5 -3,54 -4.8,52 -3,51.5', '-10,52 -6.2,52.2 -6,55.2 -10,54',
+ '130,31.2 131.8,32.8 136,33.5 140.5,35.3 142,39.5 140.3,41.3 139.5,38 136,36 131,34.3', '140,42 145.5,43.3 142,45.4 141,43.5',
+ '142,46 143.5,50 142.5,54 141.8,50', '95.3,5.5 103.5,-1 106,-5.8 102,-4', '105.3,-6.5 114.5,-8 114.3,-8.7 106,-7.7',
+ '109,1.5 117,7 119,1 116,-4 110,-3', '119.5,-5.5 121,1 125,1.5 121.5,-1 123,-5', '131,-1 138,-1.8 146,-6 150.5,-10.5 143,-9 138,-8.2 137,-5 132,-3.5',
+ '120,18.5 122.2,18.4 124,12 126.5,7 122,8 120,14', '120.2,23 121.8,25.3 120.8,22', '79.9,9.7 81.8,7.3 80.5,6', '108.7,19 110.8,20 109.5,18.2',
+ '-85,21.9 -80,23.2 -74.2,20.2 -80,21.8', '-74.4,18.5 -70,19.8 -68.4,18.5 -72,18', '12.5,38 15.5,38.2 15,36.7', '8.3,41 9.7,40.8 9,39', '53,71 58,75 68,76.8 56,73.5',
+];
+const LAKES=['47,45 53,46.5 50.5,44.5 53,41 54,37 49.5,37.5 49,40.5','-92,47 -88,48.7 -84.5,46.8 -88,46.7','-87.5,42 -86.3,42 -85.5,45.5 -87.5,45','-84,46 -81,45.5 -82,43.2 -84,45','32,0.3 34.5,0 33,-2.8'];
+
+const EARTH_VIEWS={earth:1,site:1};
+const inEarth=()=>!!EARTH_VIEWS[st.view];
+const POLE_COL=0xff78b4;
+let earthScene, earthCam, earthControls, earthBall, earthDyn, earthSite, earthRigBox, earthRig, earthState;
+const earthLabels={}, earthAngleLabels={};
+const earthDir=(lat,lon)=>new V(Math.cos(lat)*Math.cos(lon),Math.sin(lat),-Math.cos(lat)*Math.sin(lon));
+const viewCam=()=>inEarth()?earthCam:camera;
+
+function earthTexture(){
+  const W=2048,H=1024,c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d'); g.fillStyle='#173a63'; g.fillRect(0,0,W,H);
+  const draw=(list,color)=>{
+    g.fillStyle=color;
+    for(const poly of list) for(const shift of [-360,0,360]){
+      g.beginPath();
+      poly.split(' ').forEach((p,i)=>{const [a,b]=p.split(',').map(Number); g[i?'lineTo':'moveTo']((a+shift+180)/360*W,(90-b)/180*H);});
+      g.closePath(); g.fill();
+    }
+  };
+  draw(LAND,'#4c7a55'); draw(LAKES,'#173a63');
+  g.fillStyle='rgba(235,243,255,.6)'; g.fillRect(0,(90+73)/180*H,W,H);
+  g.strokeStyle='rgba(255,255,255,.13)'; g.lineWidth=2; g.beginPath();
+  for(let l=0;l<=360;l+=30){g.moveTo(l/360*W,0); g.lineTo(l/360*W,H);}
+  for(let b=30;b<180;b+=30){g.moveTo(0,b/180*H); g.lineTo(W,b/180*H);}
+  g.stroke();
+  const t=new THREE.CanvasTexture(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+function initEarth(){
+  earthScene=new THREE.Scene(); earthScene.background=new THREE.Color(0x070b18);
+  earthCam=new THREE.PerspectiveCamera(42,1,0.01,100);
+  earthControls=new THREE.OrbitControls(earthCam,canvas);
+  earthControls.enableDamping=true; earthControls.dampingFactor=0.08; earthControls.enablePan=false; earthControls.enabled=false;
+  earthScene.add(new THREE.HemisphereLight(0xffffff,0x8890a0,1.0));
+  const sun=new THREE.DirectionalLight(0xffffff,0.45); sun.position.set(0,0,1);
+  earthCam.add(sun); sun.target.position.set(0,0,-1); earthCam.add(sun.target); earthScene.add(earthCam); // Licht folgt der Kamera
+  earthBall=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshLambertMaterial({map:earthTexture()}));
+  earthScene.add(earthBall);
+  const eq=new THREE.Mesh(new THREE.TorusGeometry(1.002,0.004,6,180),new THREE.MeshBasicMaterial({color:COL.ha}));
+  eq.rotation.x=Math.PI/2; earthScene.add(eq);
+  earthSite=new THREE.Group(); earthScene.add(earthSite);
+  earthRigBox=new THREE.Group(); earthSite.add(earthRigBox);
+  earthRig=new AirgusRig(earthRigBox);
+  earthDyn=new THREE.Group(); earthScene.add(earthDyn);
+
+  const mk=(id,text,cls,test,prio,pos)=>{const L=addLabel(text,earthDyn,pos||new V(),cls,test); L.earth=true; L.prio=prio; earthLabels[id]=L;};
+  const whole=()=>st.view==='earth';
+  mk('ncp','NCP','pole big',()=>whole()||st.lat>=0,6);
+  mk('scp','SCP','pole big',()=>st.lat<0,6);
+  mk('ncp2','NCP','pole big',()=>whole()&&st.lat>=0,6);
+  mk('scp2','SCP','pole big',()=>whole()&&st.lat<0,6);
+  mk('axis','Erdachse','pole chip',whole,3);
+  mk('equ','Äquator','ha chip',whole,3);
+  mk('np','Nordpol','chip',whole,2,new V(-.13,1.03,0));
+  mk('sp','Südpol','chip',whole,2,new V(-.13,-1.03,0));
+  mk('pos','','target',inEarth,4);
+  mk('hor','Horizont','hor chip',inEarth,3);
+  mk('zen','Zenit','hor',inEarth,3);
+  mk('ra','RA-Achse','chip',inEarth,3);
+  ANG.forEach(a=>{
+    const L=addLabel('',earthDyn,new V(),'chip angle',()=>angleShown(a)&&!a.empty);
+    L.earth=true; L.prio=5; L.el.style.color=a.col; earthAngleLabels[a.id]=L;
+  });
+
+  // Klick (kein Ziehen) auf die Erde setzt den Standort
+  let down=null;
+  canvas.addEventListener('pointerdown',e=>{down=inEarth()&&e.isPrimary&&!e.button?[e.clientX,e.clientY]:null;});
+  canvas.addEventListener('pointerup',e=>{
+    if(!down||!inEarth()||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5){down=null;return;}
+    down=null;
+    const b=canvas.getBoundingClientRect(), ray=new THREE.Raycaster();
+    ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},earthCam);
+    const hit=ray.intersectObject(earthBall)[0]; if(!hit) return;
+    const p=hit.point.clone().normalize(), round=v=>Math.round(v*100)/100;
+    setLocation(round(Math.asin(p.y)*R2D),round(Math.atan2(-p.z,p.x)*R2D));
+  });
+}
+
+function updateEarth(){
+  const sg=st.lat>=0?1:-1, phi=st.lat*D2R, lam=st.lon*D2R, whole=st.view==='earth', k=whole?1:.36;
+  const up=earthDir(phi,lam), east=new V(-Math.sin(lam),0,-Math.cos(lam)), south=east.clone().cross(up);
+  const M=new THREE.Matrix4().makeBasis(east,up,south), world=v=>v.clone().transformDirection(M);
+  earthSite.position.copy(up); earthSite.quaternion.setFromRotationMatrix(M); earthSite.scale.setScalar(k);
+  const r=earthRig.update(mountState.pose), RK=.7;
+  earthRigBox.scale.setScalar(RK);
+  earthRigBox.position.copy(earthRig.scene.position).multiplyScalar(-RK);          // Stativfuß steht auf der Oberfläche
+  const piv=up.clone().add(earthRigBox.position.clone().applyMatrix4(M).multiplyScalar(k));
+  const u=world(r.u), pole=new V(0,sg,0), o=new V();
+  earthState={up,M,u,pole,piv,k};
+
+  while(earthDyn.children.length){const c=earthDyn.children.pop(); c.geometry.dispose(); c.material.dispose();}
+  arcSamples=[];
+  const add=(m,order=0)=>{m.renderOrder=order; earthDyn.add(m); return m;};
+  const basic=(color,opt)=>new THREE.MeshBasicMaterial(Object.assign({color},opt));
+  const onTop={depthTest:false,transparent:true};
+  const line=(pts,color,dashed,top,opacity=.8)=>{
+    const P={color,transparent:true,opacity,depthTest:!top};
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),dashed?new THREE.LineDashedMaterial(Object.assign(P,{dashSize:.03*k,gapSize:.02*k})):new THREE.LineBasicMaterial(P));
+    if(dashed) l.computeLineDistances();
+    return add(l,top?25:0);
+  };
+  const rod=(a,b,rad,color,opt)=>{
+    const d=b.clone().sub(a), m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,d.length(),10),basic(color,opt));
+    place3(m,a.clone().add(b).multiplyScalar(.5),d); return add(m,opt&&opt.depthTest===false?26:0);
+  };
+  const arrow=(tip,dir,s)=>{
+    const m=new THREE.Mesh(new THREE.ConeGeometry(.032*s,.1*s,18),basic(POLE_COL,onTop));
+    place3(m,tip.clone().addScaledVector(dir,-.05*s),dir); add(m,32);
+  };
+  const at=(v,d)=>piv.clone().addScaledVector(v,d*k);
+
+  // Erdmitte, Breitenkreis, Meridian
+  if(whole){
+    rod(new V(0,-1.45,0),new V(0,1.7,0),.004,POLE_COL,Object.assign({opacity:.65},onTop));
+    arrow(new V(0,1.72*sg,0),pole,1.2);
+    line([o,earthDir(0,lam)],COL.ha,true,true);
+    line([o,up],0xc5f06a,true,true);
+  }
+  line(arcPts(t=>earthDir(phi,t*TAU).multiplyScalar(1.004),120),0xc5f06a,false,false,.55);
+  line(arcPts(t=>earthDir((t-.5)*Math.PI,lam).multiplyScalar(1.004),80),0xffffff,false,false,.35);
+
+  // Horizont als Tangentialebene, Zenit
+  const plane=new THREE.Mesh(new THREE.CircleGeometry(.5*k,64),basic(COL.hor,{transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
+  plane.position.copy(up).addScaledVector(up,.006*k);
+  plane.quaternion.setFromUnitVectors(new V(0,0,1),up); add(plane,10);
+  line([up.clone().addScaledVector(south,-.58*k),up.clone().addScaledVector(south,.58*k)],COL.hor,false,true);
+  line([piv,at(south,-.5*sg)],0xffffff,true,true,.6);
+  line([piv,at(up,.46)],COL.hor,true,true);
+
+  // RA-Achse und Richtung zum Himmelspol
+  const reach=whole?.76:.6; // im Standort kürzer, damit NCP im Bild bleibt
+  rod(at(u,-.22),at(u,reach-.18),.005*k,0xffffff);
+  if(!isParked()) line([piv,at(world(r.p),.62)],0xffd25e,true,true,.9); // optische Achse
+  line([piv,at(pole,reach-.04)],POLE_COL,true,true,1);
+  arrow(at(pole,reach),pole,k*(whole?1:.7));
+
+  const az=st.dAz, a0=Math.abs(st.lat), a1=a0+st.dAlt;
+  const local=(a,h)=>world(new V(0,Math.sin(h*D2R),-sg*Math.cos(h*D2R)).applyAxisAngle(new V(0,1,0),-a*D2R));
+  const arc=(id,deg,center,rad,fn,tag)=>{
+    const a=ANGLE[id], L=earthAngleLabels[id];
+    setText(L.el,tr(tag)+' '+a.out.textContent);
+    L.pos.copy(center).addScaledVector(fn(.5),rad+.06*(center===o?1:k));
+    if(!angleShown(a)||Math.abs(deg)<.005) return;
+    const pts=arcPts(t=>center.clone().addScaledVector(fn(t),rad),Math.max(10,Math.ceil(Math.abs(deg)/3))), v=[];
+    for(let i=0;i<pts.length-1;i++) for(const p of [center,pts[i],pts[i+1]]) v.push(p.x,p.y,p.z);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+    add(new THREE.Mesh(g,basic(a.col,Object.assign({opacity:.17,side:THREE.DoubleSide,depthWrite:false},onTop))),24);
+    const w=(center===o?.006:.0055*k);
+    add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length,w,6,false),basic(a.col,onTop)),31);
+    arcSamples.push(...pts);
+  };
+  arc('lat',st.lat,o,.55,t=>earthDir(phi*t,lam),'Breite φ');
+  arc('alt',a1,piv,.33*k,t=>local(az,a1*t),'Polhöhe');
+  arc('zen',90-a1,piv,.23*k,t=>local(az,90+(a1-90)*t),'Zenit → RA');
+  arc('daz',az,piv,.45*k,t=>local(az*t,0),'ΔAz');
+  arc('dalt',st.dAlt,piv,.48*k,t=>local(az,a0+st.dAlt*t),'ΔAlt');
+  arc('err',mountState.polErr,piv,.55*k,t=>pole.clone().lerp(u,t).normalize(),'Polfehler');
+
+  const L=earthLabels, top=at(pole,reach+.07), axisTop=new V(0,1.8*sg,0);
+  // Pfeilspitze am Standort; in der Erdansicht zusätzlich an der Erdachse
+  (sg>0?L.ncp:L.scp).pos.copy(top);
+  if(sg<0) L.ncp.pos.set(0,1.8,0);
+  (sg>0?L.ncp2:L.scp2).pos.copy(axisTop);
+  L.axis.pos.set(0,-1.36*sg,0);
+  L.equ.pos.copy(earthDir(0,lam-1.35)).multiplyScalar(1.06);
+  L.pos.pos.copy(up).addScaledVector(south,.62*k*sg).addScaledVector(up,-.12*k);
+  setText(L.pos.el,fmtGeo(st.lat,'N','S')+' · '+fmtGeo(st.lon,'O','W'));
+  L.hor.pos.copy(up).addScaledVector(south,-.6*k*sg);
+  L.zen.pos.copy(at(up,.52)); L.ra.pos.copy(at(u,reach-.2));
+}
+const fmtGeo=(v,p,n)=>decimal(Math.abs(v).toFixed(2))+'° '+tr(v<0?n:p);
+function place3(m,center,dir){m.position.copy(center); m.quaternion.setFromUnitVectors(new V(0,1,0),dir.clone().normalize());}
+
+// Blickziel folgt der Breite, damit NCP und SCP im Bild bleiben
+function earthTarget(v,lat,lon){
+  if(v==='earth') return new V(0,lat<0?-.65*Math.min(1,-lat/45):.5*Math.max(0,Math.min(1,(lat-35)/35)),0);
+  return earthDir(lat*D2R,lon*D2R).multiplyScalar(1+.31*.36).add(new V(0,(lat<0?-1.9:1)*.14*.36,0));
+}
+function setEarthView(v){
+  const whole=v==='earth', k=whole?1:.36, lam=st.lon*D2R, up=earthDir(st.lat*D2R,lam);
+  // fast quer zum Meridian: so erscheinen Breite und Polhöhe unverzerrt
+  const d=earthDir(6*D2R,lam-82*D2R), fit=Math.max(1,1.05/earthCam.aspect);
+  earthControls.target.copy(earthTarget(v,st.lat,st.lon));
+  earthControls.minDistance=whole?2:.3; earthControls.maxDistance=whole?14:4;
+  earthControls.rotateSpeed=whole?.7:.8;
+  earthCam.position.copy(earthControls.target).addScaledVector(d,(whole?5.9:2.3*k)*fit);
+  earthCam.updateProjectionMatrix(); earthControls.update(); earthCam.updateMatrixWorld();
+}
+
+/* ---------- 3D-Szene ---------- */
+let has3D=!!(window.THREE && THREE.OrbitControls);
+let renderer, scene, camera, controls;
+try{ if(has3D){ renderer=new THREE.WebGLRenderer({canvas,antialias:true}); } }catch(e){ has3D=false; }
+if(!has3D){
+  const d=document.createElement('div'); d.className='nogl';
+  d.textContent='Die 3D-Ansicht konnte nicht geladen werden (WebGL oder three.js fehlt). Die Koordinatenrechnung rechts funktioniert trotzdem.';
+  sceneEl.appendChild(d);
+}
+
+const V=has3D?THREE.Vector3:null;
+const DIR=has3D?{
+  std:(lon,lat)=>new V(Math.cos(lat)*Math.cos(lon),Math.cos(lat)*Math.sin(lon),Math.sin(lat)),
+  hor:(az,alt)=>new V(Math.cos(alt)*Math.sin(az),Math.cos(alt)*Math.cos(az),Math.sin(alt)),
+  ha:(H,d)=>new V(Math.cos(d)*Math.cos(H),-Math.cos(d)*Math.sin(H),Math.sin(d)),
+}:null;
+
+let SYS, horFrame, eqFrame, skyFrame, eclFrame, galFrame, groundMesh, mwMesh, axesH, axesE, decAxis, altAxis, starPts, observer, targetSprite, constr;
+const Yaxis=has3D?new V(0,1,0):null;
+const labels=[];
+
+function arcPts(fn,n){const p=[];for(let i=0;i<=n;i++)p.push(fn(i/n));return p;}
+function addLabel(text,obj,pos,cls,test){
+  const el=document.createElement('span'); el.className='lbl '+cls; el.innerHTML=text; lblLayer.appendChild(el);
+  const L={el,obj,pos:pos.clone(),test,shown:true,prio:cls.includes("target")?3:cls.includes("big")?2:cls.includes("chip")?1:0}; labels.push(L); return L;
+}
+
+if(has3D){
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x070b18);
+  camera=new THREE.PerspectiveCamera(42,1,0.001,100);
+  controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.enablePan=false;
+
+  horFrame=new THREE.Group(); horFrame.rotation.x=-Math.PI/2; scene.add(horFrame);          // x=Ost, y=Nord, z=Zenit
+  eqFrame=new THREE.Group(); eqFrame.matrixAutoUpdate=false; scene.add(eqFrame);             // x=Meridian/Äquator, y=Ost, z=Himmelspol
+  skyFrame=new THREE.Group(); eqFrame.add(skyFrame);                                         // x=♈︎, z=Himmelspol, dreht mit LST
+  eclFrame=new THREE.Group(); eclFrame.rotation.x=EPS; skyFrame.add(eclFrame);
+  galFrame=new THREE.Group(); galFrame.matrixAutoUpdate=false;
+  galFrame.matrix.makeBasis(new V(-0.0548755604,-0.8734370902,-0.4838350155),new V(0.4941094279,-0.4448296300,0.7469822445),new V(-0.8676661490,-0.1980763734,0.4559837762));
+  skyFrame.add(galFrame);
+
+  SYS={
+    hor:{frame:horFrame,dir:DIR.hor,color:COL.hor,lonStep:30,latStep:15},
+    ha:{frame:eqFrame,dir:DIR.ha,color:COL.ha,lonStep:30,latStep:15},
+    eq:{frame:skyFrame,dir:DIR.std,color:COL.eq,lonStep:30,latStep:15},
+    ecl:{frame:eclFrame,dir:DIR.std,color:COL.ecl,lonStep:30,latStep:30},
+    gal:{frame:galFrame,dir:DIR.std,color:COL.gal,lonStep:30,latStep:30},
+  };
+
+  Object.keys(SYS).forEach(k=>{
+    const s=SYS[k], g=new THREE.Group(); s.grid=g; s.minor=[]; s.primary=[];
+    const mk=(pts)=>{const m=new THREE.LineBasicMaterial({color:s.color,transparent:true,opacity:.5}); s.minor.push(m); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m));};
+    for(let la=-90+s.latStep; la<90-1e-6; la+=s.latStep){ if(Math.abs(la)<1e-6)continue; const L=la*D2R; mk(arcPts(t=>s.dir(t*TAU,L),160)); }
+    for(let lo=0; lo<360-1e-6; lo+=s.lonStep){ const Lo=lo*D2R; mk(arcPts(t=>s.dir(Lo,-Math.PI/2+t*Math.PI),80)); }
+    const tm=new THREE.MeshBasicMaterial({color:s.color,transparent:true,opacity:1}); s.primary.push(tm);
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(1,0.0065,6,220),tm));
+    s.frame.add(g);
+  });
+
+  // Boden (Horizontebene)
+  groundMesh=new THREE.Mesh(new THREE.CircleGeometry(1,128),new THREE.MeshBasicMaterial({color:0x14301d,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false}));
+  groundMesh.position.z=-0.02; // knapp unter dem Beobachter, damit die Kamera in der Beobachter-Ansicht immer darüber bleibt
+  groundMesh.renderOrder=10; horFrame.add(groundMesh);
+
+  // Meridian (N – Zenit – S)
+  const merPts=arcPts(t=>new V(0,Math.cos(t*Math.PI),Math.sin(t*Math.PI)),90);
+  const mer=new THREE.Line(new THREE.BufferGeometry().setFromPoints(merPts),new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:.55,dashSize:.03,gapSize:.02}));
+  mer.computeLineDistances(); horFrame.add(mer); SYS.hor.meridian=mer;
+
+  // Milchstraßenband (heller zum Galaktischen Zentrum)
+  const mwGeo=new THREE.SphereGeometry(0.992,160,10,0,TAU,Math.PI/2-0.17,0.34);
+  const pos=mwGeo.attributes.position, cols=[];
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const l=Math.atan2(-z,x), b=Math.abs(Math.asin(y/0.992));
+    const v=(0.35+0.65*Math.pow(0.5+0.5*Math.cos(l),1.6))*(1-b/0.19);
+    cols.push(0.78*v,0.72*v,1.0*v);
+  }
+  mwGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  mwMesh=new THREE.Mesh(mwGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false}));
+  mwMesh.rotation.x=Math.PI/2; mwMesh.renderOrder=5; galFrame.add(mwMesh);
+
+  // Montierungsachsen
+  // zwei Abschnitte mit Lücke um den Beobachter, damit die Kamera in der Beobachter-Ansicht nicht in der Achse steckt
+  const cyl=(z0,z1,r,color,op)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Math.abs(z1-z0),10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op})); m.rotation.x=Math.PI/2; m.position.z=(z0+z1)/2; return m;};
+  axesE=new THREE.Group(); axesE.add(cyl(0.08,1.25,0.005,0xffffff,.8),cyl(-1.25,-0.08,0.005,0xffffff,.8)); mountFrame=new THREE.Group(); mountFrame.matrixAutoUpdate=false; scene.add(mountFrame); mountFrame.add(axesE);
+  axesH=new THREE.Group(); axesH.add(cyl(0.08,1.15,0.004,0x8fe09b,.6),cyl(-1.15,-0.08,0.004,0x8fe09b,.6)); horFrame.add(axesH);
+  // Dec-Achse (EQ) und Höhenachse (Alt-Az): stehen senkrecht auf der Hauptachse und drehen mit dem Ziel mit
+  const axisPair=(len,r,color,op)=>{const g=new THREE.Group(), gap=0.08, l=len-gap; [1,-1].forEach(s=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op})); m.position.y=s*(gap+l/2); g.add(m);}); return g;};
+  decAxis=axisPair(0.55,0.0045,0x9fd0ff,.9); axesE.add(decAxis);
+  altAxis=axisPair(0.5,0.006,0xc8f5cf,.75); axesH.add(altAxis);
+
+  // Beobachter
+  observer=new THREE.Mesh(new THREE.SphereGeometry(0.03,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));
+  scene.add(observer);
+
+  // Hintergrundsterne (dekorativ, drehen mit dem Himmel)
+  const sp=[], sc=[];
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+  for(let i=0;i<1800;i++){
+    const u=rnd()*2-1, th=rnd()*TAU, r=Math.sqrt(1-u*u);
+    sp.push(9*r*Math.cos(th),9*r*Math.sin(th),9*u);
+    const b=0.25+Math.pow(rnd(),3)*0.75; sc.push(b,b,b*1.05);
+  }
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3)); sg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+  starPts=new THREE.Points(sg,new THREE.PointsMaterial({size:1.6,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.85}));
+  skyFrame.add(starPts);
+
+  // Zielobjekt
+  const tc=document.createElement('canvas'); tc.width=tc.height=64; const cx=tc.getContext('2d');
+  const gr=cx.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.18,'rgba(255,236,170,1)'); gr.addColorStop(.45,'rgba(255,210,110,.35)'); gr.addColorStop(1,'rgba(255,200,90,0)');
+  cx.fillStyle=gr; cx.fillRect(0,0,64,64);
+  targetSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthWrite:false,depthTest:false}));
+  targetSprite.scale.set(.11,.11,1); targetSprite.renderOrder=20; skyFrame.add(targetSprite);
+
+  constr=new THREE.Group();
+  initMount();
+  initEarth();
+
+  /* Beschriftungen */
+  const on=k=>()=>st.show[k];
+  const act=k=>()=>st.show[k]&&st.sys===k;
+  // Horizont
+  [['N',0],['O',90],['S',180],['W',270]].forEach(([t,a])=>addLabel(t,horFrame,DIR.hor(a*D2R,0).multiplyScalar(1.1),'hor big',on('hor')));
+  addLabel('Zenit',horFrame,new V(0,0,1.08),'hor',on('hor'));
+  [30,60,120,150,210,240,300,330].forEach(a=>addLabel(a+'°',horFrame,DIR.hor(a*D2R,0.03).multiplyScalar(1.05),'hor',act('hor')));
+  [15,30,45,60,75].forEach(h=>addLabel('h '+h+'°',horFrame,DIR.hor(184*D2R,h*D2R).multiplyScalar(1.02),'hor',act('hor')));
+  addLabel('Meridian',horFrame,new V(0,-0.5,0.866).multiplyScalar(1.04),'chip',()=>st.show.hor||(inMode('eq')&&st.show.ha));
+  // Stundenwinkel
+  addLabel('H = 0h',eqFrame,DIR.ha(0,0).multiplyScalar(1.07),'ha chip',on('ha'));
+  [-10,-8,-6,-4,-2,2,4,6,8,10].forEach(H=>addLabel((H>0?'+':minus)+Math.abs(H)+'h',eqFrame,DIR.ha(H*15*D2R,0).multiplyScalar(1.06),'ha',act('ha')));
+  // Pole + Polachse
+  const poleTest=()=>!inMode('altaz')&&(st.show.axes||st.show.eq||st.show.ha);
+  addLabel('NCP',eqFrame,new V(0,0,1.12),'pole big',poleTest).prio=6;
+  addLabel('SCP',eqFrame,new V(0,0,-1.12),'pole',poleTest);
+  const azLbl=addLabel('Azimutachse',horFrame,new V(0,0,0.72),'chip hor',()=>st.show.azalt&&st.view!=='az');
+  azLbl.prio=4; azLbl.mount=true;
+  var altLbl=addLabel('Höhenachse',horFrame,new V(),'chip hor',()=>st.show.azalt&&!(inMode('altaz')&&st.view==='az'));
+  altLbl.prio=4; altLbl.mount=true;
+  // Äquatorial
+  addLabel('♈︎ α 0h',skyFrame,DIR.std(0,0).multiplyScalar(1.08),'mark chip',()=>st.show.eq||st.show.ecl);
+  for(let h=2;h<24;h+=2) addLabel(h+'h',skyFrame,DIR.std(h*15*D2R,0).multiplyScalar(1.06),'eq',act('eq'));
+  [-60,-30,30,60].forEach(d=>addLabel((d>0?'+':minus)+Math.abs(d)+'°',skyFrame,DIR.std(-4*D2R,d*D2R).multiplyScalar(1.03),'eq',act('eq')));
+  addLabel('Himmelsäquator',eqFrame,DIR.ha(-3.5*15*D2R,0).multiplyScalar(1.03),'eq chip',()=>(st.show.eq||st.show.ha)&&(st.sys==='eq'||st.sys==='ha'));
+  // Ekliptik
+  addLabel('Ekliptik',eclFrame,DIR.std(135*D2R,0).multiplyScalar(1.05),'ecl chip',on('ecl'));
+  [90,180,270].forEach(l=>addLabel('λ '+l+'°',eclFrame,DIR.std(l*D2R,0).multiplyScalar(1.06),'ecl',act('ecl')));
+  addLabel('NEP',eclFrame,new V(0,0,1.08),'ecl',act('ecl'));
+  // Galaktisch
+  addLabel('GZ · l 0°',galFrame,DIR.std(0,0).multiplyScalar(1.08),'gal chip',on('gal'));
+  [90,180,270].forEach(l=>addLabel('l '+l+'°',galFrame,DIR.std(l*D2R,0).multiplyScalar(1.06),'gal',act('gal')));
+  addLabel('NGP',galFrame,new V(0,0,1.08),'gal',act('gal'));
+  // Ziel + Konstruktion
+  var tgtLabel=addLabel('',skyFrame,new V(),'target',()=>!isParked());
+  var cLon=addLabel('',constr,new V(),'lbl-c chip',()=>!!constr.parent);
+  var cLat=addLabel('',constr,new V(),'lbl-c chip',()=>!!constr.parent);
+  var cZero=addLabel('',constr,new V(),'chip',()=>!!constr.parent);
+}
+
+const ZERO={hor:'Nordpunkt A 0°', ha:'Meridian H 0h', eq:'♈︎ α 0h', ecl:'♈︎ λ 0°', gal:'GZ l 0°'};
+const LONN={hor:'A', ha:'H', eq:'α', ecl:'λ', gal:'l'};
+const LATN={hor:'h', ha:'δ', eq:'δ', ecl:'β', gal:'b'};
+
+function tube(pts,color,r){
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length),r,6,false),new THREE.MeshBasicMaterial({color,depthTest:false,transparent:true,opacity:.95}));
+}
+function clearConstr(){
+  while(constr.children.length){const o=constr.children.pop(); o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose();}
+  if(constr.parent) constr.parent.remove(constr);
+}
+function updateConstruction(c){
+  clearConstr();
+  const s=SYS[st.sys], k=st.sys;
+  const lon=c[k].lon*D2R, lat=c[k].lat*D2R;
+  const R=1.012;
+  if(Math.abs(lon)>0.4*D2R){
+    const n=Math.max(12,Math.ceil(Math.abs(lon)*R2D/3));
+    const t=tube(arcPts(u=>s.dir(lon*u,0).multiplyScalar(R),n),0xffffff,0.0075); t.renderOrder=30; constr.add(t);
+  }
+  if(Math.abs(lat)>0.4*D2R){
+    const n=Math.max(8,Math.ceil(Math.abs(lat)*R2D/3));
+    const t=tube(arcPts(u=>s.dir(lon,lat*u).multiplyScalar(R),n),0xffd25e,0.0075); t.renderOrder=30; constr.add(t);
+  }
+  const lm=new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:.6,dashSize:.025,gapSize:.018,depthTest:false});
+  [[new V(),s.dir(lon,lat)],[new V(),s.dir(lon,0)],[new V(),s.dir(0,0)]].forEach(p=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),lm.clone()); l.computeLineDistances(); l.renderOrder=29; constr.add(l);});
+  lm.dispose();
+  if(k!=='ha'&&!inFocus()&&!inMode('pa','altaz')) s.frame.add(constr); // H und δ zeigen schon die Montierungswinkel
+  const fmtLon = k==='eq' ? fmtHM(c.eq.lon/15) : k==='ha' ? fmtHMsigned(c.ha.lon/15) : fmtDeg(c[k].lon,0);
+  cLon.el.innerHTML=LONN[k]+' '+fmtLon; cLon.pos.copy(s.dir(lon/2,0).multiplyScalar(1.12));
+  cLat.el.innerHTML=LATN[k]+' '+fmtDeg(c[k].lat,0); cLat.pos.copy(s.dir(lon,lat/2).multiplyScalar(1.1));
+  cLat.el.style.color='#ffd25e';
+  cZero.el.innerHTML=tr(ZERO[k]); cZero.pos.copy(s.dir(0,0).multiplyScalar(1.2));
+}
+
+function applyEmphasis(){
+  const focus=inFocus(), inside=st.view==='in';
+  Object.keys(SYS).forEach(k=>{
+    const s=SYS[k], a=st.sys===k;
+    s.grid.visible=!focus&&st.show[k];
+    s.minor.forEach(m=>m.opacity=a?(inside?.6:.22):.07);
+    s.primary.forEach(m=>m.opacity=a?.9:.4);
+  });
+  SYS.hor.meridian.visible=!focus&&(st.show.hor||(inMode('eq')&&st.show.ha));
+  groundMesh.visible=!focus&&st.show.hor;
+  groundMesh.material.opacity=inside?.62:.16; // außen durchsichtig, damit das Stativ sichtbar bleibt
+  mwMesh.visible=!focus&&st.show.mw;
+  targetSprite.visible=!focus&&!isParked();
+  axesE.visible=st.show.axes&&!inside;
+  axesH.visible=st.show.azalt&&!inside&&(!focus||inMode('altaz'));
+  rigWrap.visible=st.show.rig&&!inside;
+  angGroup.visible=!inside;
+  starPts.visible=st.show.stars&&!focus;
+}
+
+function update(){
+  const c=mathCoords();
+  if(has3D){
+    const p=st.lat*D2R;
+    eqFrame.matrix.makeBasis(new V(0,Math.cos(p),Math.sin(p)),new V(1,0,0),new V(0,Math.sin(p),-Math.cos(p)));
+    eqFrame.matrixWorldNeedsUpdate=true;
+    skyFrame.rotation.z=-st.lst*15*D2R;
+    const T=aim();
+    targetSprite.position.copy(DIR.std(T.ra*15*D2R,T.dec*D2R));
+    targetSprite.material.opacity=c.hor.lat>=0?1:.45;
+    tgtLabel.pos.copy(DIR.std(T.ra*15*D2R,T.dec*D2R).multiplyScalar(1.06));
+    setText(tgtLabel.el,tr(T.name).split(' (')[0]);
+    // Dec-Achse ⟂ RA-Achse und ⟂ Blickrichtung: hängt nur vom Stundenwinkel ab
+    const Hr=c.ha.lon*D2R, dd=new V(Math.sin(Hr),Math.cos(Hr),0);
+    decAxis.quaternion.setFromUnitVectors(Yaxis,dd);
+    // Höhenachse ⟂ Azimutachse und ⟂ Blickrichtung: hängt nur vom Azimut ab
+    const Ar=c.hor.lon*D2R, ad=new V(-Math.cos(Ar),Math.sin(Ar),0);
+    altAxis.quaternion.setFromUnitVectors(Yaxis,ad); altLbl.pos.copy(ad).multiplyScalar(0.55);
+    updateMount(c);
+    if(inEarth()) updateEarth();
+    updateConstruction(c);
+    applyEmphasis();
+  }
+  updatePanel(c);
+  syncAxes(c);
+  setText($('latO'),'° '+tr(st.lat<0?'S':'N')); setText($('lonO'),'° '+tr(st.lon<0?'W':'O'));
+  setText($('lstO'),fmtHM(st.lst));
+}
+
+/* ---------- Labels positionieren ---------- */
+const tmpV=has3D?new V():null, camDir=has3D?new V():null;
+let panelBoxes=[];
+function measurePanels(){
+  panelBoxes=['legend','angles','hud'].map(id=>{const e=$(id); return [e.offsetLeft,e.offsetTop,e.offsetLeft+e.offsetWidth,e.offsetTop+e.offsetHeight];});
+}
+const panelObs=new ResizeObserver(()=>{placePanel=true; measurePanels();});
+['legend','angles','hud','scene'].forEach(id=>panelObs.observe($(id)));
+// Winkel-Legende: die Seite und Höhe, auf der sie am wenigsten Bogen verdeckt
+function placeAngles(w,h){
+  placePanel=false;
+  const el=$('angles'), lg=$('legend'), pw=el.offsetWidth, ph=el.offsetHeight, low=h-$('hud').offsetHeight-ph-20;
+  if(!pw) return;
+  const spots=[[w-pw-10,10],[10,lg.offsetHeight+18],[w-pw-10,low],[10,low]]
+    .filter(([x,y])=>y>=10&&y+ph<h&&!(x<lg.offsetWidth+10&&y<lg.offsetHeight+10));
+  const pts=arcSamples.map(p=>p.clone().project(viewCam())).map(p=>[(p.x+1)/2*w,(1-p.y)/2*h]);
+  let best=[w-pw-10,10], least=Infinity;
+  for(const [x,y] of spots){
+    const n=pts.filter(([a,b])=>a>x-6&&a<x+pw+6&&b>y-6&&b<y+ph+6).length;
+    if(n<least){least=n; best=[x,y];}
+  }
+  const right=best[0]>10;
+  el.style.left=right?'auto':'10px'; el.style.right=right?'10px':'auto'; el.style.top=best[1]+'px';
+  measurePanels();
+}
+function placeLabels(w,h){
+  if(placePanel) placeAngles(w,h);
+  camDir.copy(camera.position).normalize();
+  const focus=inFocus(), earth=inEarth(), cam=viewCam(), list=[], used=[];
+  // Legenden und Bedienleiste freihalten
+  used.push(...panelBoxes);
+  const hide=L=>{if(L.shown){L.el.style.visibility='hidden';L.shown=false;}};
+  for(const L of labels){
+    if(!!L.earth!==earth||(!earth&&(L.mount?st.view==='in':focus))||!L.test()){hide(L);continue;}
+    tmpV.copy(L.pos); L.obj.localToWorld(tmpV);
+    const rr=tmpV.length(); // nur Beschriftungen auf der Kugeloberfläche werden auf der Rückseite abgeblendet
+    L.back=st.view==='out'&&rr>0.9&&tmpV.dot(camDir)/rr<0.12;
+    tmpV.project(cam);
+    if(tmpV.z>1||tmpV.z<-1||Math.abs(tmpV.x)>1||Math.abs(tmpV.y)>1){hide(L);continue;}
+    L.x=(tmpV.x+1)/2*w; L.y=(1-tmpV.y)/2*h;
+    const text=L.el.textContent;
+    if(L.len!==text.length||!L.bw){L.len=text.length;L.bw=L.el.offsetWidth;L.bh=L.el.offsetHeight;}
+    list.push(L);
+  }
+  // Wichtige Beschriftungen weichen aus, unwichtige entfallen bei Überlappung
+  list.sort((a,b)=>(b.prio-(b.back?3:0))-(a.prio-(a.back?3:0)));
+  for(const L of list){
+    const hw=L.bw/2, hh=L.bh/2, clampX=v=>Math.max(hw+3,Math.min(w-hw-3,v)), x0=clampX(L.x);
+    const xs=[x0];
+    if(L.prio>=4){
+      for(const u of panelBoxes) if(u[2]>u[0]&&x0+hw>u[0]&&x0-hw<u[2]) xs.push(clampX(x0>w/2?u[0]-hw-5:u[2]+hw+5));
+      xs.push(clampX(x0-2*hw-8),clampX(x0+2*hw+8));
+    }
+    let put=null, x=x0;
+    search: for(const cx of xs) for(const d of (L.prio>=3?[0,-19,19,-38,38,-57,57,-76,76]:[0])){
+      const y=L.y+d, b=[cx-hw,y-hh,cx+hw,y+hh];
+      if(b[1]<0||b[3]>h||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])) continue;
+      put=y; x=cx; used.push(b); break search;
+    }
+    if(put===null){hide(L);continue;}
+    if(!L.shown){L.el.style.visibility='';L.shown=true;}
+    L.el.style.transform='translate('+x.toFixed(1)+'px,'+put.toFixed(1)+'px) translate(-50%,-50%)';
+    L.el.classList.toggle('back',L.back);
+  }
+}
+
+/* ---------- Ansicht ---------- */
+function setView(v){
+  st.view=v;
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
+  if(!has3D) return;
+  const earth=inEarth();
+  controls.enabled=!earth; earthControls.enabled=earth; $('legend').hidden=earth; // auf der Erde gibt es keine Himmelsnetze
+  $('legend').open=!inFocus()&&sceneEl.clientWidth>=820; // in den Montierungsansichten sind die Netze ohnehin aus
+  camera.aspect=sceneEl.clientWidth/Math.max(sceneEl.clientHeight,1);
+  if(earth){
+    hintText=v==='earth'?'Klick: Standort setzen · Ziehen: drehen · nicht maßstäblich':'Standort vergrößert · die RA-Achse bleibt parallel zur Erdachse';
+    $('hint').textContent=tr(hintText);
+    earthCam.aspect=camera.aspect=sceneEl.clientWidth/Math.max(sceneEl.clientHeight,1);
+    setEarthView(v); placePanel=true;
+    return;
+  }
+  controls.target.set(0,0,0);
+  if(v==='in'){
+    camera.fov=78; controls.enableZoom=false; controls.minDistance=0.005; controls.maxDistance=0.02; controls.rotateSpeed=-0.35;
+    const d=new V(0,Math.sin(28*D2R),Math.cos(28*D2R)); // Blick nach Süden, 28° hoch
+    camera.position.copy(d.multiplyScalar(-0.01));
+  }else{
+    camera.fov=42; controls.enableZoom=true; controls.minDistance=0.45; controls.maxDistance=12; controls.rotateSpeed=0.8;
+    const sg=st.lat>=0?1:-1, p=st.lat*D2R, c=mathCoords();
+    const q=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),-st.dAz*D2R).multiply(new THREE.Quaternion().setFromAxisAngle(new V(1,0,0),sg*st.dAlt*D2R));
+    let d, dist=2.05;
+    if(v==='out'){d=new V(2.6,1.9,3.2); dist=3.5;}
+    else if(v==='alt'&&inMode('altaz')){const A=c.hor.lon*D2R; d=new V(Math.cos(A),.04,Math.sin(A));} // entlang der Höhenachse
+    else if(v==='az'&&inMode('altaz')) d=new V(0,1,.002);      // Norden oben
+    else if(v==='alt') d=new V(1,.04,0);                       // von Osten
+    else if(v==='az') d=new V(0,1,.002*sg);                    // von oben
+    else if(v==='ra') d=new V(0,Math.sin(p),-Math.cos(p)).multiplyScalar(sg).applyQuaternion(q); // entlang der RA-Achse
+    else if(v==='dec'){                                       // entlang der Dec-Achse
+      const H=c.ha.lon*D2R; d=new V(Math.sin(H),Math.cos(H),0).applyMatrix4(eqFrame.matrix).applyQuaternion(q);
+      if(d.y<0) d.negate();
+    }else if(inMode('eq')) d=new V(2,1.9,-.6*sg); // schräg auf die Äquatorebene, damit H sichtbar ist
+    else d=new V(2.2,1.1,1.5);
+    camera.position.copy(d.normalize().multiplyScalar(dist*Math.max(1,1/camera.aspect)));
+  }
+  observer.visible=false;
+  const azHints=inMode('altaz')?{alt:'Blick entlang der Höhenachse',az:'Blick von oben: Azimut ab Nord über Ost'}:{};
+  hintText=azHints[v]||{out:'Ziehen: drehen · Scrollen/Pinch: zoomen',mount:'Alle Hauptwinkel der Montierung',alt:'Blick von Osten: Polhöhe einstellen',az:'Blick von oben: Azimut einstellen',ra:'Blick entlang der RA-Achse',dec:'Blick entlang der Dec-Achse',in:'Sie stehen im Zentrum · Ziehen: umsehen'}[v];
+  $('hint').textContent=tr(hintText);
+  camera.updateProjectionMatrix(); controls.update(); camera.updateMatrixWorld();
+  placePanel=true;
+}
+
+/* ---------- Ereignisse ---------- */
+let hintText='Ziehen: drehen · Scrollen/Pinch: zoomen';
+// wechselt nur die Texte, View, Kamera und Einstellungen bleiben erhalten
+function setLang(l){
+  lang=l;
+  try{localStorage.setItem(LANG_KEY,l);}catch(e){}
+  translateStatic();
+  updateInfo();
+  setText($('axesName'),tr('RA-/Dec-Achse'));
+  document.querySelectorAll('[data-view]').forEach(b=>{const name=MODES[st.mode].cams[b.dataset.view]; if(name) b.textContent=tr(name);});
+  $('hint').textContent=tr(hintText);
+  $('playBtn').textContent=tr(st.playing?'❚❚ Anhalten':'▶ Abspielen');
+  labels.forEach(L=>{L.bw=0;});
+  update();
+}
+function setMode(m){
+  const M=MODES[m];
+  MODES[st.mode].sys=st.sys;
+  st.mode=m; st.show=M.show; st.sys=M.sys;
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+  document.querySelectorAll('.tab').forEach(b=>{b.hidden=!M.systems.includes(b.dataset.sys);});
+  Object.keys(st.show).forEach(k=>{const cb=$('t-'+k); cb.checked=st.show[k]; cb.parentNode.hidden=!M.items.includes(k);});
+  document.querySelector('.legend hr').hidden=m!=='all';
+  setText($('axesName'),tr('RA-/Dec-Achse'));
+  document.querySelectorAll('[data-view]').forEach(b=>{const name=M.cams[b.dataset.view]; b.hidden=!name; if(name) b.textContent=tr(name);});
+  document.querySelectorAll('[data-in]').forEach(e=>{e.hidden=!e.dataset.in.split(' ').includes(m);});
+  ['hor','ha','eq','ecl','gal'].forEach(k=>{
+    document.querySelectorAll('.card.k-'+k+',table.over tr.k-'+k+',table.coords tr.k-'+k).forEach(e=>{e.hidden=!M.systems.includes(k);});
+  });
+  $('panel').classList.toggle('pa',m==='pa');
+  tgtS.querySelector('[value=park]').hidden=m==='altaz';
+  updateInfo(); setView(M.start); update();
+}
+function setSys(k){ if(inFocus()||inEarth()) setView('out'); st.sys=k; st.show[k]=true; const cb=$('t-'+k); if(cb) cb.checked=true; updateInfo(); update(); }
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setSys(b.dataset.sys)));
+function setLocation(lat,lon,typing){
+  lat=Math.max(-90,Math.min(90,lat)); lon=Math.max(-180,Math.min(180,lon));
+  const dLon=lon-st.lon, dLat=lat-st.lat;
+  if(dLon){ // gleicher Zeitpunkt, andere Ortssternzeit
+    st.lst=((st.lst+dLon/15)%24+24)%24; $('lstR').value=st.lst.toFixed(2);
+  }
+  st.lat=lat; st.lon=lon;
+  for(const [r,n,v] of [['latR','latN',lat],['lonR','lonN',lon]]){
+    $(r).value=v;
+    if($(n)!==typing) $(n).value=+v.toFixed(2);
+  }
+  if(has3D&&inEarth()&&(dLon||dLat)){
+    // Kamera folgt dem Standort, Drehung und Zoom des Betrachters bleiben
+    const t=earthTarget(st.view,lat,lon);
+    earthCam.position.sub(earthControls.target).applyAxisAngle(new V(0,1,0),dLon*D2R).add(t);
+    earthControls.target.copy(t);
+    earthControls.update(); earthCam.updateMatrixWorld();
+  }
+  placePanel=true;
+  update();
+}
+$('latR').addEventListener('input',e=>setLocation(+e.target.value,st.lon));
+$('lonR').addEventListener('input',e=>setLocation(st.lat,+e.target.value));
+for(const id of ['latN','lonN']){
+  const go=(e,typing)=>{
+    const v=e.target.valueAsNumber;
+    if(!isFinite(v)){if(!typing) setLocation(st.lat,st.lon); return;}
+    if(id==='latN') setLocation(v,st.lon,typing); else setLocation(st.lat,v,typing);
+  };
+  $(id).addEventListener('input',e=>go(e,e.target));
+  $(id).addEventListener('change',e=>go(e,null));
+}
+$('lstR').addEventListener('input',e=>{st.lst=+e.target.value; update();});
+function park(){
+  if(st.mode==='altaz'){ // dort gibt es keinen Pol zum Parken
+    update(); return;
+  }
+  parking[st.mode==='pa'?'pa':'main']=true; update();
+}
+tgtS.addEventListener('change',e=>{
+  if(e.target.value==='park') park(); else pointAt(TARGETS[+e.target.value]);
+  placePanel=true;
+});
+$('parkBtn').addEventListener('click',()=>{park();placePanel=true;});
+// je Slider bewegt sich genau eine Achse, die andere behält ihren Wert
+$('raR').addEventListener('input',e=>moveEq(+e.target.value,mathCoords().ha.lat));
+$('decR').addEventListener('input',e=>moveEq(mathCoords().ha.lon/15,+e.target.value));
+$('azAxR').addEventListener('input',e=>moveAltAz(+e.target.value,Math.max(-89.9,Math.min(89.9,mathCoords().hor.lat))));
+$('altAxR').addEventListener('input',e=>moveAltAz(mathCoords().hor.lon,+e.target.value));
+for(const id of ['raR','decR','azAxR','altAxR']) $(id).addEventListener('change',()=>{placePanel=true;});
+$('nowBtn').addEventListener('click',()=>{
+  const jd=Date.now()/86400000+2440587.5, d=jd-2451545.0;
+  const g=18.697374558+24.06570982441908*d;
+  st.lst=(((g+st.lon/15)%24)+24)%24; $('lstR').value=st.lst.toFixed(2); update();
+});
+$('playBtn').addEventListener('click',()=>{st.playing=!st.playing; $('playBtn').setAttribute('aria-pressed',String(st.playing)); $('playBtn').textContent=tr(st.playing?'❚❚ Anhalten':'▶ Abspielen');});
+$('speedS').addEventListener('change',e=>st.speed=+e.target.value);
+['hor','ha','eq','ecl','gal','mw','axes','azalt','rig','stars'].forEach(k=>$('t-'+k).addEventListener('change',e=>{st.show[k]=e.target.checked; update();}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{setView(b.dataset.view);update();}));
+$('vReset').addEventListener('click',()=>{setView(st.view);update();});
+function setError(az,alt){st.dAz=az;st.dAlt=alt;$('dazR').value=az;$('daltR').value=alt;update();}
+$('dazR').addEventListener('input',e=>{st.dAz=+e.target.value;update();});
+$('daltR').addEventListener('input',e=>{st.dAlt=+e.target.value;update();});
+$('demoBtn').addEventListener('click',()=>setError(6,-4));
+$('alignBtn').addEventListener('click',()=>setError(0,0));
+$('pierS').addEventListener('change',e=>{st.pier=e.target.value;update();});
+$('scopeInv').addEventListener('change',e=>{st.scopeInv=e.target.checked;update();});
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* ---------- Start ---------- */
+$('legend').open=sceneEl.clientWidth>=820; $('angles').open=sceneEl.clientWidth>=600; // schmal: eingeklappt, damit die Mitte frei bleibt
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+collectTexts(); // vor dem ersten update(), solange überall die deutschen Ausgangstexte stehen
+translateStatic();
+$('playBtn').textContent=tr('▶ Abspielen');
+update();
+setMode('all');
+
+if(has3D){
+  let W=0,Hh=0;
+  const resize=()=>{W=sceneEl.clientWidth;Hh=sceneEl.clientHeight; renderer.setSize(W,Hh,false); camera.aspect=W/Math.max(Hh,1); camera.updateProjectionMatrix();};
+  new ResizeObserver(resize).observe(sceneEl); resize();
+  let last=performance.now(), acc=0;
+  function loop(now){
+    const dt=Math.min(0.1,(now-last)/1000); last=now;
+    if(st.playing){
+      st.lst=(st.lst+dt*st.speed/3600)%24;
+      acc+=dt; if(acc>0.05){acc=0; $('lstR').value=st.lst.toFixed(2); update();}
+    }
+    if(inEarth()){
+      if(earthCam.aspect!==camera.aspect){earthCam.aspect=camera.aspect; earthCam.updateProjectionMatrix();}
+      earthControls.update(); renderer.render(earthScene,earthCam);
+    }else{controls.update(); renderer.render(scene,camera);}
+    placeLabels(W,Hh);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+})();
+</script>
+</body>
+</html>
