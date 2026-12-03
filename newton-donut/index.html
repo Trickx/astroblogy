@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Newton-Sterntest | Star Gallery</title>
+<meta name="description" content="Star test of a Newtonian telescope: 3D ray trace with diffraction, intra- and extrafocal donuts, adjustable collimation errors, Strehl ratio. English and German.">
+<link rel="canonical" href="https://tricx.de/newton-donut/">
+<link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg">
+<style>
+[hidden]{display:none!important}
+body{margin:0}
+.site-back{margin:0;padding-top:20px;font-size:14px}
+.site-back a{color:var(--accent);text-decoration:none}
+.site-back a:hover{text-decoration:underline}
+/* Gleiches Design wie Mount Angles 3D */
+:root{
+  --bg:#0b1020; --surface:#111a2e; --surface-2:#16213a; --line:#26324f; --fg:#e7eaf3; --muted:#9ba5c3; --accent:#8fb3ff;
+  --good:#7fd18b; --bad:#ff8a8a; --warn:#f2b84b;
+  /* Sternbilder sind immer Nachthimmel, daher themenunabhängig */
+  --scene-bg:#070b18;
+  --f-display:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef1f8; --surface:#ffffff; --surface-2:#f4f6fb; --line:#d4dae9; --fg:#131a2e; --muted:#525d7a; --accent:#2c56c9;
+    --good:#2b8240; --bad:#b42323; --warn:#946205;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef1f8; --surface:#ffffff; --surface-2:#f4f6fb; --line:#d4dae9; --fg:#131a2e; --muted:#525d7a; --accent:#2c56c9;
+  --good:#2b8240; --bad:#b42323; --warn:#946205;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1280px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4vw,42px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:600}
+h3{font-size:15px;font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;padding-block:28px 20px}
+header.top > :first-child{flex:1 1 320px;min-width:0}
+.langs{flex:none;margin-left:auto}
+header.top .lede{max-width:72ch;color:var(--muted);margin-top:10px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--surface-2);border-color:var(--accent)}
+.langs{display:flex;gap:4px}
+.langs .btn{font-family:var(--f-mono);min-width:44px;justify-content:center}
+.langs .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:920px){.app{grid-template-columns:minmax(0,1fr)}}
+.view{display:flex;flex-direction:column;gap:12px;min-width:0}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:12px;transition:opacity .1s}
+.imgs.busy{opacity:.55}
+@media (max-width:560px){.imgs{grid-template-columns:1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+canvas.star{width:100%;aspect-ratio:1;background:var(--scene-bg);border-radius:6px;display:block}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.legend{font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;border-top:2px dashed;vertical-align:middle;margin-right:4px}
+
+/* Messpult */
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+details.box{gap:0}
+details.box[open]{gap:10px}
+details.box summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.box[open] summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion: reduce){details.box summary::before{transition:none}}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:12px;padding:5px 9px}
+.sl{display:flex;flex-direction:column;gap:2px}
+.sl .top{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.sl output{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap}
+.sl.on output{color:var(--accent);font-weight:600}
+.sl input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.row input[type=checkbox]{accent-color:var(--accent);margin:0}
+select,input[type=number]{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0;color:var(--fg)}
+input[type=number]{width:90px;font-family:var(--f-mono);text-align:right}
+select{max-width:230px;font-size:13px}
+.warn{color:var(--warn);font-size:13px}
+.warn:empty{display:none}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat small{color:var(--muted);font-size:12px}
+.stat b{font-family:var(--f-mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat.good b{color:var(--good)} .stat.bad b{color:var(--bad)}
+
+/* Nachschlagewerk */
+section.read{margin-top:48px;display:flex;flex-direction:column;gap:14px}
+.sidewrap{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+#side{width:100%;height:auto;background:var(--scene-bg);border-radius:6px;display:block}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.over{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+table.over th,table.over td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.over th{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+table.over tr:last-child td{border-bottom:0}
+table.over td:first-child{font-weight:600;white-space:nowrap}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.notes li{padding-block:12px;border-top:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="site-back"><a href="/">&larr; Tricx' AstroBlogy</a></p>
+  <header class="top">
+    <div>
+      <h1 data-i="h1">Newton-Sterntest</h1>
+      <p class="lede" data-i="lede">Echter 3D-Raytrace: Parabolspiegel → 45°-Fangspiegel (elliptisch, mit Offset) → Okularauszug, inkl. Spinne. Kollimationsfehler sind einstellbar. Wie beim echten Sterntest wird der Stern zuerst in der Mitte des Okularauszugs zentriert und fokussiert, dann wird um ±δ defokussiert. Optional mit Beugung: Die Wellenfront kommt aus dem Raytrace, das Bild aus einer FFT.</p>
+    </div>
+    <div class="langs" role="group" aria-label="Sprache / Language">
+      <button class="btn" data-lang="de" lang="de" title="Deutsch" aria-pressed="true">DE</button>
+      <button class="btn" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <div class="view">
+      <div class="imgs" id="imgs">
+        <figure><canvas class="star" id="intra" width="440" height="440"></canvas><figcaption data-i="capIntra">intrafokal (Okular <b>hinein</b>, δ &lt; 0)</figcaption></figure>
+        <figure><canvas class="star" id="extra" width="440" height="440"></canvas><figcaption data-i="capExtra">extrafokal (Okular <b>heraus</b>, δ &gt; 0)</figcaption></figure>
+      </div>
+      <p class="legend"><span data-i="view">Blick durch den Okularauszug ohne Zenitspiegel. <b>Oben</b> = Richtung Tubusöffnung, <b>unten</b> = Richtung Hauptspiegel; Bildmitte = Achse des Okularauszugs.</span>
+        <br><i style="color:#4ade80"></i><span data-i="legOuter">Außenrand (Hauptspiegel)</span> &nbsp; <i style="color:#f472b6"></i><span data-i="legInner">Fangspiegelschatten</span> &nbsp; <span data-i="legCenter">+ = jeweilige Mitte</span></p>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel" id="ctl">
+      <div class="box">
+        <h3 class="eyebrow" data-i="presets">Beispiele</h3>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <details class="box" open><summary><h3 data-i="secErr">Kollimationsfehler</h3></summary>
+        <div class="sl" data-k="ptx"><div class="top"><span data-i="ptx">Hauptspiegel gekippt ↕ (zum OAZ hin)</span><output></output></div><input type="range" id="ptx" min="-15" max="15" step="0.25" value="0"></div>
+        <div class="sl" data-k="pty"><div class="top"><span data-i="pty">Hauptspiegel gekippt ↔ (seitlich)</span><output></output></div><input type="range" id="pty" min="-15" max="15" step="0.25" value="0"></div>
+        <div class="sl" data-k="sb"><div class="top"><span data-i="sb">Fangspiegel gekippt (≠ 45°)</span><output></output></div><input type="range" id="sb" min="-60" max="60" step="1" value="0"></div>
+        <div class="sl" data-k="sg"><div class="top"><span data-i="sg">Fangspiegel verdreht (um Tubusachse)</span><output></output></div><input type="range" id="sg" min="-120" max="120" step="1" value="0"></div>
+        <div class="sl" data-k="sz"><div class="top"><span data-i="sz">Fangspiegel axial verschoben</span><output></output></div><input type="range" id="sz" min="-8" max="8" step="0.25" value="0"></div>
+        <div class="sl" data-k="sy"><div class="top"><span data-i="sy">Fangspiegel seitlich verschoben</span><output></output></div><input type="range" id="sy" min="-8" max="8" step="0.25" value="0"></div>
+        <div class="sl" data-k="fa"><div class="top"><span data-i="fa">Okularauszug schief ↕</span><output></output></div><input type="range" id="fa" min="-90" max="90" step="1" value="0"></div>
+        <div class="sl" data-k="fb"><div class="top"><span data-i="fb">Okularauszug schief ↔</span><output></output></div><input type="range" id="fb" min="-90" max="90" step="1" value="0"></div>
+        <div class="sl" data-k="so"><div class="top"><span data-i="so">Stern außerhalb der Mitte</span><output></output></div><input type="range" id="so" min="0" max="30" step="0.5" value="0"></div>
+        <div class="sl" data-k="sd"><div class="top"><span data-i="sd">… Richtung im Okular</span><output></output></div><input type="range" id="sd" min="0" max="345" step="15" value="0"></div>
+      </details>
+
+      <details class="box" open><summary><h3 data-i="secTest">Sterntest</h3></summary>
+        <div class="sl"><div class="top"><span data-i="delta">Defokus |δ|</span><output id="dv"></output></div><input type="range" id="delta" min="0.2" max="4" step="0.05" value="1.0"></div>
+        <label class="row"><span data-i="mode">Darstellung</span> <select id="mode"><option value="geo" data-i="modeGeo">Raytrace (geometrisch)</option><option value="wave" selected data-i="modeWave">Beugung (Wellenfront + FFT)</option></select></label>
+        <label class="row"><span>λ [nm]</span> <input type="number" id="lam" value="550" min="400" max="700" step="10"></label>
+        <label class="row"><span data-i="ovl">Hilfslinien</span> <input type="checkbox" id="ovl" checked></label>
+        <label class="row"><span data-i="exag">Schattenversatz überhöhen ×</span> <input type="number" id="exag" value="1" min="1" max="10" step="1"></label>
+      </details>
+
+      <details class="box"><summary><h3 data-i="secOpt">Optik</h3></summary>
+        <label class="row"><span data-i="D">Öffnung D [mm]</span> <input type="number" id="D" value="200" min="60" max="600" step="1"></label>
+        <label class="row"><span data-i="f">Brennweite f [mm]</span> <input type="number" id="f" value="1000" min="200" max="4000" step="10"></label>
+        <label class="row"><span data-i="L">Fangspiegel → Fokus L [mm]</span> <input type="number" id="L" value="165" min="40" max="600" step="1"></label>
+        <label class="row"><span data-i="m">Fangspiegel kleine Achse m [mm]</span> <input type="number" id="m" value="50" min="10" max="200" step="1"></label>
+        <label class="row"><span>Offset</span> <select id="offMode"><option value="exact" data-i="offExact">exakt (Kegel zentriert)</option><option value="rule" data-i="offRule">Faustformel m/(4N)</option><option value="none" data-i="offNone">kein Offset</option><option value="manual" data-i="offManual">manuell</option></select></label>
+        <label class="row"><span data-i="offMan">Offset manuell [mm]</span> <input type="number" id="offMan" value="2.5" step="0.1"></label>
+        <label class="row"><span data-i="vanes">Spinnenstreben</span> <select id="vanes"><option>0</option><option>3</option><option selected>4</option></select></label>
+        <label class="row"><span data-i="vw">Strebendicke [mm]</span> <input type="number" id="vw" value="0.8" step="0.1" min="0" max="5"></label>
+      </details>
+      <p class="warn" id="warn"></p>
+    </div>
+  </div>
+
+  <section class="read">
+    <h2 data-i="hSide">Seitenansicht</h2>
+    <div class="sidewrap"><canvas id="side" width="1100" height="300"></canvas></div>
+    <p class="legend" data-i="sideLegend">Maßstäblich, Fokusseite oben. Grau gestrichelt: Achse des Hauptspiegels. Grün gestrichelt: Achse des Okularauszugs. Orange: Strahlen vom zentrierten Stern. Kippungen im Bogenminutenbereich sieht man hier nicht, ihre Wirkung aber im Donut.</p>
+  </section>
+
+  <section class="read">
+    <h2 data-i="hErr">Fehlerbilder im Donut</h2>
+    <div class="tablewrap">
+    <table class="over">
+    <tr><th data-i="thErr">Fehler</th><th data-i="thImg">Bild im Sterntest (Stern zentriert)</th></tr>
+    <tr><td data-i="r1a">Hauptspiegel verkippt</td><td data-i="r1b">Häufigster Fehler. Die Bildmitte liegt nicht mehr auf der Hauptspiegelachse, der Stern hat also <b>Koma</b>. Der Schatten wandert deutlich aus der Mitte, ein Rand wird heller und schmaler. Anders als der Offset-Versatz zeigt dieser Koma-Versatz intra und extra in <b>dieselbe</b> Richtung. Weil er in µm konstant bleibt, fällt er bei <b>kleinem</b> Defokus am stärksten auf. Bei 4′ Kippung sinkt der Strehl bei f/5 auf ≈ 0,85.</td></tr>
+    <tr><td data-i="r2a">Fangspiegel verkippt / verdreht</td><td data-i="r2b">Die Achse des Okularauszugs trifft den Hauptspiegel nicht mehr in der Mitte. Der Effekt ist ähnlich, aber schwächer: Der Fokus liegt nur L statt f vom Hauptspiegel entfernt. Bei großen Fehlern beschneidet zusätzlich der Fangspiegel den Lichtkegel (Vignettierung, Donut-Rand angeschnitten).</td></tr>
+    <tr><td data-i="r3a">Fangspiegel verschoben</td><td data-i="r3b">Kaum Koma, aber der Schatten sitzt anders. Bei großem Versatz verfehlt der Lichtkegel teilweise den Fangspiegel.</td></tr>
+    <tr><td data-i="r4a">Okularauszug schief</td><td data-i="r4b">Bildebene gekippt und Stern minimal außerhalb der Achse. Bei visuellem Sterntest eher harmlos.</td></tr>
+    <tr><td data-i="r5a">Stern außerhalb der Mitte</td><td data-i="r5b">Auch ein perfekt kollimierter Newton zeigt außerhalb der Bildmitte Koma. Deshalb den Stern für den Test <b>immer zentrieren</b>.</td></tr>
+    </table>
+    </div>
+    <ul class="notes">
+    <li data-i="n1"><b>Perfekte Kollimation:</b> Der Außenrand ist konzentrisch. Der Schatten liegt nur um o/R (≈ 1–3 %) versetzt; das kommt vom Offset und ist korrekt. Intra und extra sind bis auf eine Punktspiegelung gleich.</li>
+    <li data-i="n2"><b>Offset oder Dejustage?</b> Der Offset verschiebt den Schatten intra und extra in <em>entgegengesetzte</em> Richtungen, Koma durch Dejustage in <em>dieselbe</em>. Zusätzlich verschiebt die Parallaxe des Fangspiegels bei schräg einfallendem Stern den Schatten.</li>
+    <li data-i="n3"><b>Korrekturrichtung:</b> Laut Raytrace (Hauptspiegel 4′, kleiner Defokus) bewegt die richtige Korrektur den Stern <em>entgegen</em> der Richtung, in die der Schatten versetzt ist. Also den Stern mit den Hauptspiegelschrauben von der Schattenseite weg schieben und dann neu zentrieren. Das wiederholen, bis der Donut bei kleinem Defokus konzentrisch ist. Prüfen sollte man an einem hellen Stern in Zenitnähe bei hoher Vergrößerung.</li>
+    <li data-i="n4">Der <b>Strehl-Wert</b> in den Kennzahlen gilt im Fokus für den zentrierten Stern. Ab etwa 0,8 gilt die Optik als beugungsbegrenzt (≈ λ/14 RMS).</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SQ2 = Math.SQRT2, AM = Math.PI/180/60;
+const ERR = ['ptx','pty','sb','sg','sz','sy','fa','fb','so','sd'];
+const UNIT = {ptx:'′',pty:'′',sb:'′',sg:'′',sz:' mm',sy:' mm',fa:'′',fb:'′',so:'′',sd:'°'};
+
+// ---------- Sprache ----------
+const EN = {
+  h1:'Newtonian Star Test',
+  lede:'A true 3D ray trace: parabolic primary → 45° elliptical secondary (with offset) → focuser, including the spider. Collimation errors are adjustable. As in a real star test, the star is first centered in the focuser and focused, then defocused by ±δ. Optionally with diffraction: the wavefront comes from the ray trace, the image from an FFT.',
+  capIntra:'intrafocal (eyepiece <b>in</b>, δ &lt; 0)',
+  capExtra:'extrafocal (eyepiece <b>out</b>, δ &gt; 0)',
+  view:'View through the focuser without a diagonal. <b>Top</b> = towards the tube opening, <b>bottom</b> = towards the primary; image center = focuser axis.',
+  legOuter:'Outer edge (primary)', legInner:'Secondary shadow', legCenter:'+ = respective center',
+  presets:'Examples',
+  secErr:'Collimation errors',
+  ptx:'Primary tilted ↕ (towards focuser)', pty:'Primary tilted ↔ (sideways)',
+  sb:'Secondary tilted (≠ 45°)', sg:'Secondary rotated (about tube axis)',
+  sz:'Secondary shifted axially', sy:'Secondary shifted sideways',
+  fa:'Focuser tilted ↕', fb:'Focuser tilted ↔',
+  so:'Star off center', sd:'… direction in the eyepiece',
+  secTest:'Star test', delta:'Defocus |δ|', mode:'Rendering',
+  modeGeo:'Ray trace (geometric)', modeWave:'Diffraction (wavefront + FFT)',
+  ovl:'Guides', exag:'Exaggerate shadow offset ×',
+  secOpt:'Optics', D:'Aperture D [mm]', f:'Focal length f [mm]',
+  L:'Secondary → focus L [mm]', m:'Secondary minor axis m [mm]',
+  offExact:'exact (cone centered)', offRule:'rule of thumb m/(4N)', offNone:'no offset', offManual:'manual',
+  offMan:'Manual offset [mm]', vanes:'Spider vanes', vw:'Vane width [mm]',
+  hSide:'Side view',
+  sideLegend:'To scale, focuser side at the top. Grey dashed: primary axis. Green dashed: focuser axis. Orange: rays from the centered star. Tilts of a few arcminutes are invisible here, but their effect shows in the donut.',
+  hErr:'Errors in the donut',
+  thErr:'Error', thImg:'Star test image (star centered)',
+  r1a:'Primary tilted',
+  r1b:'The most common error. The image center no longer lies on the primary axis, so the star shows <b>coma</b>. The shadow moves clearly off center, and one rim becomes brighter and narrower. Unlike the offset shift, this coma shift points in the <b>same</b> direction intra and extra. Because it stays constant in µm, it is most visible at <b>small</b> defocus. With a 4′ tilt the Strehl ratio at f/5 drops to ≈ 0.85.',
+  r2a:'Secondary tilted / rotated',
+  r2b:'The focuser axis no longer hits the primary at its center. The effect is similar but weaker: the focus is only L instead of f away from the primary. With large errors the secondary also clips the light cone (vignetting, donut rim cut off).',
+  r3a:'Secondary shifted',
+  r3b:'Hardly any coma, but the shadow sits differently. With a large shift the light cone partly misses the secondary.',
+  r4a:'Focuser tilted',
+  r4b:'The image plane is tilted and the star lies slightly off axis. Fairly harmless for a visual star test.',
+  r5a:'Star off center',
+  r5b:'Even a perfectly collimated Newtonian shows coma away from the image center. So <b>always center</b> the star for the test.',
+  n1:'<b>Perfect collimation:</b> The outer rim is concentric. The shadow is offset only by o/R (≈ 1–3 %); this comes from the offset and is correct. Intra and extra are identical apart from a point reflection.',
+  n2:'<b>Offset or miscollimation?</b> The offset moves the shadow in <em>opposite</em> directions intra and extra, coma from miscollimation in the <em>same</em> direction. In addition, the parallax of the secondary shifts the shadow when the star comes in at an angle.',
+  n3:'<b>Correction direction:</b> According to the ray trace (primary 4′, small defocus), the right correction moves the star <em>against</em> the direction in which the shadow is offset. So push the star away from the shadow side with the primary collimation screws, then re-center it. Repeat until the donut is concentric at small defocus. Check on a bright star near the zenith at high magnification.',
+  n4:'The <b>Strehl ratio</b> in the figures applies at focus for the centered star. From about 0.8 the optics count as diffraction-limited (≈ λ/14 RMS).',
+};
+const DE = {};
+document.querySelectorAll('[data-i]').forEach(el=>DE[el.dataset.i]=el.innerHTML);
+const LANG_KEY='newton-donut-lang';
+let lang=/^de/i.test(navigator.language||'de')?'de':'en';
+try{const s=localStorage.getItem(LANG_KEY); if(s==='de'||s==='en') lang=s;}catch(e){}
+const L=(de,en)=>lang==='en'?en:de;
+const num=(x,d)=>{const s=d==null?String(x):x.toFixed(d); return lang==='de'?s.replace('.',','):s;};
+function applyLang(){
+  document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i; el.innerHTML=lang==='en'&&EN[k]!=null?EN[k]:DE[k];});
+  document.documentElement.lang=lang;
+  document.title=L('Newton-Sterntest','Newtonian Star Test')+' | Star Gallery';
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+  $('exag').title=L('nur Hilfslinien','guides only');
+  document.querySelectorAll('#presets button').forEach(b=>{const pr=PRESETS[b.dataset.id]; b.textContent=L(pr.de,pr.en);});
+}
+
+const PRESETS = [
+  {de:'Perfekt',en:'Perfect',v:{}},
+  {de:'Hauptspiegel 1′',en:'Primary 1′',v:{ptx:1}},
+  {de:'Hauptspiegel 4′',en:'Primary 4′',v:{ptx:4}},
+  {de:'HS 3′ seitlich',en:'Primary 3′ sideways',v:{pty:3}},
+  {de:'Fangspiegel 20′ gekippt',en:'Secondary 20′ tilted',v:{sb:20}},
+  {de:'Fangspiegel 40′ verdreht',en:'Secondary 40′ rotated',v:{sg:40}},
+  {de:'Fangspiegel 4 mm seitlich',en:'Secondary 4 mm sideways',v:{sy:4}},
+  {de:'OAZ 45′ schief',en:'Focuser 45′ tilted',v:{fa:45}},
+  {de:'Stern 15′ außermittig',en:'Star 15′ off center',v:{so:15,sd:90}},
+];
+
+// ---------- Vektoren / Matrizen ----------
+const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0, 0,c,-s, 0,s,c];};
+const rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s, 0,1,0, -s,0,c];};
+const rotZ=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,-s,0, s,c,0, 0,0,1];};
+const mm=(A,B)=>{const C=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return C;};
+const mv=(A,v)=>[A[0]*v[0]+A[1]*v[1]+A[2]*v[2],A[3]*v[0]+A[4]*v[1]+A[5]*v[2],A[6]*v[0]+A[7]*v[1]+A[8]*v[2]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const add=(a,b,s=1)=>[a[0]+s*b[0],a[1]+s*b[1],a[2]+s*b[2]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return [a[0]/l,a[1]/l,a[2]/l];};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+
+// ---------- System ----------
+// Hauptspiegelscheitel im Ursprung, Tubusachse = z (zum Himmel), Okularauszug in +x.
+function readParams(){
+  const g=id=>+$(id).value;
+  const D=g('D'), f=g('f'), L=g('L'), m=g('m');
+  const R=D/2, sag=R*R/(4*f), a=R/(f-sag), zs=f-L, N=f/D;
+  const om=$('offMode').value;
+  const o = om==='exact' ? a*a*L/(1-a*a) : om==='rule' ? m/(4*N) : om==='none' ? 0 : g('offMan');
+  const p={D,f,L,m,R,sag,a,zs,N,o,A:m/SQ2,B:m/2,
+    vanes:g('vanes'), vw:g('vw'), delta:g('delta'), lam:g('lam')*1e-6,
+    mode:$('mode').value, ovl:$('ovl').checked, exag:g('exag')};
+  ERR.forEach(k=>p[k]=g(k));
+  return p;
+}
+function buildSystem(p){
+  const s=Object.assign({},p);
+  s.Rp = mm(rotX(-p.pty*AM), rotY(p.ptx*AM));         // Hauptspiegel um Scheitel gekippt
+  const Rs = mm(rotZ(p.sg*AM), rotY(p.sb*AM));          // Fangspiegel um seine Mitte
+  s.n  = mv(Rs,[1/SQ2,0,-1/SQ2]);
+  s.e1 = mv(Rs,[-1/SQ2,0,-1/SQ2]);
+  s.e2 = mv(Rs,[0,1,0]);
+  s.C  = [-p.o, p.sy, p.zs-p.o+p.sz];
+  s.Bf = [p.R+25, 0, p.zs];                             // Fußpunkt Okularauszug
+  s.g  = norm([1, Math.tan(p.fb*AM), Math.tan(p.fa*AM)]);
+  s.up = norm(add([0,0,1], s.g, -s.g[2]));
+  s.right = cross([-s.g[0],-s.g[1],-s.g[2]], s.up);
+  s.T  = p.f+300;
+  return s;
+}
+function inEll(s,x,y,z){
+  const wx=x-s.C[0], wy=y-s.C[1], wz=z-s.C[2];
+  const u=wx*s.e1[0]+wy*s.e1[1]+wz*s.e1[2], v=wx*s.e2[0]+wy*s.e2[1]+wz*s.e2[2];
+  return (u*u)/(s.A*s.A)+(v*v)/(s.B*s.B) <= 1;
+}
+function spiderBlock(s,x,y){
+  if(!s.vanes||s.vw<=0) return false;
+  const hw=s.vw/2, n=s.vanes;
+  for(let k=0;k<n;k++){
+    const ang = n===4 ? k*Math.PI/2 : Math.PI/2 + k*2*Math.PI/3;
+    const c=Math.cos(ang), si=Math.sin(ang);
+    if(x*c+y*si>0 && Math.abs(-x*si+y*c)<hw) return true;
+  }
+  return false;
+}
+// Strahl für Pupillenpunkt (x,y) in der Ebene z=0, Einfallsrichtung d.
+// Rückgabe: [Sx,Sy,Sz, qx,qy,qz, OPL, Hx,Hy,Hz] | null (abgeschattet) | 0 (verfehlt Fangspiegel)
+function trace(s,x,y,d,ignore){
+  const T=s.T, Px=x-T*d[0], Py=y-T*d[1], Pz=-T*d[2];
+  const dx=d[0],dy=d[1],dz=d[2], n=s.n, C=s.C;
+  if(!ignore){
+    const ts=(s.zs-Pz)/dz;
+    if(spiderBlock(s,Px+ts*dx,Py+ts*dy)) return null;
+    const dn=dx*n[0]+dy*n[1]+dz*n[2];
+    const tb=((C[0]-Px)*n[0]+(C[1]-Py)*n[1]+(C[2]-Pz)*n[2])/dn;
+    if(tb>0 && inEll(s,Px+tb*dx,Py+tb*dy,Pz+tb*dz)) return null;
+  }
+  // Hauptspiegel lokal: Rp^T
+  const R=s.Rp, f=s.f;
+  const lx=R[0]*Px+R[3]*Py+R[6]*Pz, ly=R[1]*Px+R[4]*Py+R[7]*Pz, lz=R[2]*Px+R[5]*Py+R[8]*Pz;
+  const ex=R[0]*dx+R[3]*dy+R[6]*dz, ey=R[1]*dx+R[4]*dy+R[7]*dz, ez=R[2]*dx+R[5]*dy+R[8]*dz;
+  const qa=ex*ex+ey*ey, qb=2*(lx*ex+ly*ey)-4*f*ez, qc=lx*lx+ly*ly-4*f*lz;
+  let t1;
+  if(qa<1e-14) t1=-qc/qb;
+  else{ const disc=qb*qb-4*qa*qc; if(disc<0) return null;
+    const q=-0.5*(qb+Math.sign(qb)*Math.sqrt(disc)); const r1=q/qa, r2=qc/q;
+    t1 = (r1>0&&r2>0)?Math.min(r1,r2):Math.max(r1,r2); }
+  const hx=lx+t1*ex, hy=ly+t1*ey, hz=lz+t1*ez;
+  if(!ignore && hx*hx+hy*hy>s.R*s.R) return null;
+  let nx=hx/(2*f), ny=hy/(2*f), nz=-1; const nl=Math.hypot(nx,ny,nz); nx/=nl; ny/=nl; nz/=nl;
+  const dd=ex*nx+ey*ny+ez*nz;
+  const rlx=ex-2*dd*nx, rly=ey-2*dd*ny, rlz=ez-2*dd*nz;
+  const Hx=R[0]*hx+R[1]*hy+R[2]*hz, Hy=R[3]*hx+R[4]*hy+R[5]*hz, Hz=R[6]*hx+R[7]*hy+R[8]*hz;
+  const rx=R[0]*rlx+R[1]*rly+R[2]*rlz, ry=R[3]*rlx+R[4]*rly+R[5]*rlz, rz=R[6]*rlx+R[7]*rly+R[8]*rlz;
+  // Fangspiegel
+  const dn2=rx*n[0]+ry*n[1]+rz*n[2];
+  const t2=((C[0]-Hx)*n[0]+(C[1]-Hy)*n[1]+(C[2]-Hz)*n[2])/dn2;
+  const Sx=Hx+t2*rx, Sy=Hy+t2*ry, Sz=Hz+t2*rz;
+  if(!ignore && !inEll(s,Sx,Sy,Sz)) return 0;
+  const qx=rx-2*dn2*n[0], qy=ry-2*dn2*n[1], qz=rz-2*dn2*n[2];
+  const opl=Px*dx+Py*dy+Pz*dz+t1+t2;
+  return [Sx,Sy,Sz,qx,qy,qz,opl,Hx,Hy,Hz];
+}
+function dirFromU(u){ return norm([u[0],u[1],-1]); }
+
+// Kleinste-Quadrate-Fokuspunkt eines Strahlenbündels
+function lsqFocus(s,d,nGrid=19){
+  const M=[0,0,0,0,0,0,0,0,0], b=[0,0,0];
+  for(let i=0;i<nGrid;i++)for(let j=0;j<nGrid;j++){
+    const x=(-1+2*(i+.5)/nGrid)*s.R, y=(-1+2*(j+.5)/nGrid)*s.R;
+    if(x*x+y*y>s.R*s.R) continue;
+    const r=trace(s,x,y,d,true); if(!r) continue;
+    const q=[r[3],r[4],r[5]], S=[r[0],r[1],r[2]];
+    for(let a=0;a<3;a++)for(let c=0;c<3;c++){ const P=(a===c?1:0)-q[a]*q[c]; M[a*3+c]+=P; b[a]+=P*S[c]; }
+  }
+  return solve3(M,b);
+}
+function solve3(M,b){
+  const det=A=>A[0]*(A[4]*A[8]-A[5]*A[7])-A[1]*(A[3]*A[8]-A[5]*A[6])+A[2]*(A[3]*A[7]-A[4]*A[6]);
+  const D=det(M), r=[];
+  for(let k=0;k<3;k++){const A=M.slice(); for(let i=0;i<3;i++) A[i*3+k]=b[i]; r.push(det(A)/D);}
+  return r;
+}
+// Stern auf die Achse des Okularauszugs zentrieren (wie am Teleskop), dann optional versetzen
+function centerStar(s){
+  const lat=F=>{const w=sub(F,s.Bf); return [dot(w,s.right),dot(w,s.up)];};
+  let u=[0,0], e=lat(lsqFocus(s,dirFromU(u),11));
+  const h=2e-4, e1=lat(lsqFocus(s,dirFromU([h,0]),11)), e2=lat(lsqFocus(s,dirFromU([0,h]),11));
+  const J=[(e1[0]-e[0])/h,(e2[0]-e[0])/h,(e1[1]-e[1])/h,(e2[1]-e[1])/h];
+  const dJ=J[0]*J[3]-J[1]*J[2], Ji=[J[3]/dJ,-J[1]/dJ,-J[2]/dJ,J[0]/dJ];
+  for(let it=0;it<4;it++){
+    u=[u[0]-(Ji[0]*e[0]+Ji[1]*e[1]), u[1]-(Ji[2]*e[0]+Ji[3]*e[1])];
+    e=lat(lsqFocus(s,dirFromU(u),11));
+  }
+  if(s.so>0){
+    const off=s.f*s.so*AM, ph=s.sd*Math.PI/180, tgt=[off*Math.sin(ph), off*Math.cos(ph)]; // 0° = oben
+    u=[u[0]+(Ji[0]*tgt[0]+Ji[1]*tgt[1]), u[1]+(Ji[2]*tgt[0]+Ji[3]*tgt[1])];
+  }
+  const d=dirFromU(u);
+  return {d, F:lsqFocus(s,d,25)};
+}
+function detHit(s,r,Q0){
+  const w=[r[0]-Q0[0],r[1]-Q0[1],r[2]-Q0[2]], q=[r[3],r[4],r[5]];
+  const t=-dot(w,s.g)/dot(q,s.g), X=add(w,q,t);
+  return [dot(X,s.right), dot(X,s.up)];
+}
+
+// ---------- Darstellung ----------
+const S=440, SKY='#070b18', FONT='12px "IBM Plex Sans",system-ui,-apple-system,sans-serif';
+const scaleFor=p=>0.40*S/(p.delta*p.a);
+
+function renderGeo(s,st,ctx,delta){
+  const sc=scaleFor(s), hist=new Float32Array(S*S), Q0=add(st.F,s.g,delta);
+  const N=620, h=s.D/N;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const x=-s.R+(i+Math.random())*h, y=-s.R+(j+Math.random())*h;
+    if(x*x+y*y>s.R*s.R) continue;
+    const r=trace(s,x,y,st.d,false); if(!r) continue;
+    const [u,v]=detHit(s,r,Q0);
+    const X=Math.floor(S/2+u*sc), Y=Math.floor(S/2-v*sc);
+    if(X>=0&&X<S&&Y>=0&&Y<S) hist[Y*S+X]++;
+  }
+  const out=new Float32Array(S*S);
+  for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){
+    let t=0; for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++) t+=hist[(y+dy)*S+x+dx]*(dx||dy?(dx&&dy?1:2):4);
+    out[y*S+x]=t/16;
+  }
+  paint(ctx,out,0.995);
+}
+function paint(ctx,arr,pct){
+  const v=[]; for(let i=0;i<arr.length;i+=3) if(arr[i]>0) v.push(arr[i]);
+  v.sort((a,b)=>a-b);
+  const mx=v.length?v[Math.floor(v.length*pct)]:1;
+  const img=ctx.createImageData(S,S);
+  for(let i=0;i<S*S;i++){
+    const t=Math.min(1,Math.pow(arr[i]/mx,0.7));
+    img.data[i*4]=Math.min(255,7+255*t*1.02);
+    img.data[i*4+1]=Math.min(255,11+245*t);
+    img.data[i*4+2]=Math.min(255,24+225*t);
+    img.data[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+// ---------- FFT ----------
+function fft1(re,im,n){
+  for(let i=1,j=0;i<n;i++){ let b=n>>1; for(;j&b;b>>=1) j^=b; j^=b;
+    if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;} }
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){ let cr=1,ci=0;
+      for(let k=0;k<len/2;k++){
+        const a=i+k,b=a+len/2, xr=re[b]*cr-im[b]*ci, xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr; im[b]=im[a]-xi; re[a]+=xr; im[a]+=xi;
+        const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
+}
+function fft2(re,im,M){
+  const r=new Float64Array(M), i=new Float64Array(M);
+  for(let y=0;y<M;y++){ const o=y*M; for(let x=0;x<M;x++){r[x]=re[o+x];i[x]=im[o+x];}
+    fft1(r,i,M); for(let x=0;x<M;x++){re[o+x]=r[x];im[o+x]=i[x];} }
+  for(let x=0;x<M;x++){ for(let y=0;y<M;y++){r[y]=re[y*M+x];i[y]=im[y*M+x];}
+    fft1(r,i,M); for(let y=0;y<M;y++){re[y*M+x]=r[y];im[y*M+x]=i[y];} }
+}
+
+// Pupille einmal tracen: Maske (2×2 überabgetastet) + Strahl je Pixel
+let pupCache=null;
+function tracePupil(s,st,M,Rpix){
+  const key=JSON.stringify([s.D,s.f,s.L,s.m,s.o,s.vanes,s.vw,ERR.map(k=>s[k]),M,Rpix]);
+  if(pupCache&&pupCache.key===key) return pupCache;
+  const dx=s.R/Rpix, mask=new Float32Array(M*M), ray=new Float64Array(M*M*7);
+  for(let iy=0;iy<M;iy++)for(let ix=0;ix<M;ix++){
+    const x0=(ix-M/2)*dx, y0=(iy-M/2)*dx;
+    if(x0*x0+y0*y0>(s.R+dx)*(s.R+dx)) continue;
+    let c=0;
+    for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+      const x=x0+(a-.5)*dx/2, y=y0+(b-.5)*dx/2;
+      if(x*x+y*y>s.R*s.R) continue;
+      if(trace(s,x,y,st.d,false)) c++;
+    }
+    if(!c) continue;
+    const r=trace(s,x0,y0,st.d,true); if(!r) continue;
+    mask[iy*M+ix]=c/4;
+    ray.set(r.slice(0,7),(iy*M+ix)*7);
+  }
+  pupCache={key,mask,ray,dx};
+  return pupCache;
+}
+// Optischer Weg bis zur Referenzkugel um P
+function opdTo(ray,k,P,r0){
+  const wx=ray[k]-P[0], wy=ray[k+1]-P[1], wz=ray[k+2]-P[2];
+  const b=wx*ray[k+3]+wy*ray[k+4]+wz*ray[k+5], c=wx*wx+wy*wy+wz*wz-r0*r0;
+  return ray[k+6] + (-b-Math.sqrt(Math.max(0,b*b-c)));
+}
+
+function renderWave(s,st,ctx,delta,pup,M,Rpix){
+  const P=add(st.F,s.g,delta), r0=0.5*s.L;
+  const re=new Float64Array(M*M), im=new Float64Array(M*M);
+  let ref=null;
+  for(let k=0;k<M*M;k++){
+    const a=pup.mask[k]; if(!a) continue;
+    const w=opdTo(pup.ray,k*7,P,r0);
+    if(ref===null) ref=w;
+    const ph=-2*Math.PI*(w-ref)/s.lam;
+    re[k]=a*Math.cos(ph); im[k]=a*Math.sin(ph);
+  }
+  fft2(re,im,M);
+  const sMM=s.lam*s.f/(M*pup.dx), sc=scaleFor(s);
+  const I=(x,y)=>{const k=((y+M/2)%M)*M+((x+M/2)%M); return re[k]*re[k]+im[k]*im[k];};
+  const out=new Float32Array(S*S);
+  for(let Y=0;Y<S;Y++)for(let X=0;X<S;X++){
+    const u=(X+.5-S/2)/sc, v=-(Y+.5-S/2)/sc;
+    const kx=-v/sMM+M/2, ky=-u/sMM+M/2;      // Pupillen-x ↔ Bild-oben (Fangspiegel tauscht x/z)
+    const x0=Math.floor(kx), y0=Math.floor(ky);
+    if(x0<0||y0<0||x0>=M-1||y0>=M-1) continue;
+    const fx=kx-x0, fy=ky-y0;
+    out[Y*S+X]=I(x0,y0)*(1-fx)*(1-fy)+I(x0+1,y0)*fx*(1-fy)+I(x0,y0+1)*(1-fx)*fy+I(x0+1,y0+1)*fx*fy;
+  }
+  paint(ctx,out,0.999);
+}
+
+// Restwellenfront im Fokus (ohne Kolben, Kipp, Defokus) → RMS, Strehl
+function focusQuality(s,st){
+  const n=56, rows=[], vals=[];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const x=(-1+2*(i+.5)/n)*s.R, y=(-1+2*(j+.5)/n)*s.R;
+    if(x*x+y*y>s.R*s.R) continue;
+    if(!trace(s,x,y,st.d,false)) continue;
+    const r=trace(s,x,y,st.d,true);
+    const w=opdTo(r,0,st.F,0.5*s.L);
+    const X=x/s.R, Y=y/s.R; rows.push([1,X,Y,X*X+Y*Y]); vals.push(w);
+  }
+  const A=Array.from({length:4},()=>[0,0,0,0,0]);
+  const w0=vals[0];
+  rows.forEach((b,k)=>{for(let i=0;i<4;i++){for(let j=0;j<4;j++)A[i][j]+=b[i]*b[j]; A[i][4]+=b[i]*(vals[k]-w0);}});
+  for(let i=0;i<4;i++){let p=i;for(let r=i+1;r<4;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];
+    for(let r=0;r<4;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<5;c++)A[r][c]-=f*A[i][c];}}
+  const c=A.map((r,i)=>r[4]/r[i]);
+  let ss=0; rows.forEach((b,k)=>{const e=vals[k]-w0-(c[0]+c[1]*b[1]+c[2]*b[2]+c[3]*b[3]); ss+=e*e;});
+  const rms=Math.sqrt(ss/rows.length)/s.lam;
+  return {rms, strehl:Math.exp(-Math.pow(2*Math.PI*rms,2))};
+}
+
+// ---------- Hilfslinien ----------
+function fitCircle(pts){
+  let cx=0,cy=0; pts.forEach(q=>{cx+=q[0];cy+=q[1];}); cx/=pts.length; cy/=pts.length;
+  let r=0; pts.forEach(q=>r+=Math.hypot(q[0]-cx,q[1]-cy)); return {cx,cy,r:r/pts.length};
+}
+function geomCircles(s,st,delta){
+  const Q0=add(st.F,s.g,delta), d=st.d, outer=[], inner=[];
+  for(let k=0;k<120;k++){
+    const t=k/120*2*Math.PI;
+    const ro=trace(s,s.R*Math.cos(t),s.R*Math.sin(t),d,true); if(ro) outer.push(detHit(s,ro,Q0));
+    const E=add(add(s.C,s.e1,s.A*Math.cos(t)),s.e2,s.B*Math.sin(t)), tt=-E[2]/d[2];
+    const ri=trace(s,E[0]+tt*d[0],E[1]+tt*d[1],d,true); if(ri) inner.push(detHit(s,ri,Q0));
+  }
+  return {outer:fitCircle(outer),inner:fitCircle(inner)};
+}
+function overlay(s,ctx,g){
+  const sc=scaleFor(s);
+  const ox=S/2+g.outer.cx*sc, oy=S/2-g.outer.cy*sc, orr=g.outer.r*sc;
+  let ix=S/2+g.inner.cx*sc, iy=S/2-g.inner.cy*sc; const ir=g.inner.r*sc;
+  ix=ox+(ix-ox)*s.exag; iy=oy+(iy-oy)*s.exag;
+  ctx.save(); ctx.lineWidth=1.3; ctx.setLineDash([2,5]); ctx.strokeStyle='rgba(203,213,225,.35)';
+  ctx.beginPath(); ctx.moveTo(S/2,S/2-12); ctx.lineTo(S/2,S/2+12); ctx.moveTo(S/2-12,S/2); ctx.lineTo(S/2+12,S/2); ctx.stroke();
+  ctx.setLineDash([5,4]);
+  ctx.strokeStyle='#4ade80'; ctx.beginPath(); ctx.arc(ox,oy,orr,0,7); ctx.stroke();
+  ctx.strokeStyle='#f472b6'; ctx.beginPath(); ctx.arc(ix,iy,ir,0,7); ctx.stroke();
+  ctx.setLineDash([]);
+  const cr=(x,y,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();};
+  cr(ox,oy,'#4ade80'); cr(ix,iy,'#f472b6');
+  ctx.fillStyle='#cbd5e1'; ctx.font=FONT;
+  ctx.fillText(L('↑ Tubusöffnung','↑ tube opening'),8,16); ctx.fillText(L('↓ Hauptspiegel','↓ primary mirror'),8,S-8);
+  if(s.exag>1){
+    const t=L('Schattenversatz ×'+s.exag+' überhöht','shadow offset ×'+s.exag+' exaggerated');
+    ctx.fillStyle='#f472b6'; ctx.textAlign='right'; ctx.fillText(t,S-8,16);
+  }
+  ctx.restore();
+}
+
+// ---------- Seitenansicht ----------
+function drawSide(s,st){
+  const c=$('side'), ctx=c.getContext('2d'), Wd=c.width, Hd=c.height;
+  ctx.fillStyle=SKY; ctx.fillRect(0,0,Wd,Hd);
+  const tubeR=s.R+12, zmax=s.f+60;
+  const k=Math.min((Wd-40)/(zmax+20),(Hd-30)/(2*tubeR+s.L-s.R+30));
+  const X=z=>20+z*k, Y0=Hd-15-tubeR*k, Y=x=>Y0-x*k;
+  const seg=(a,b,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(X(a[2]),Y(a[0]));ctx.lineTo(X(b[2]),Y(b[0]));ctx.stroke();ctx.setLineDash([]);};
+  ctx.lineWidth=1;
+  seg([tubeR,0,-10],[tubeR,0,zmax],'#3a4566'); seg([-tubeR,0,-10],[-tubeR,0,zmax],'#3a4566');
+  const ax=mv(s.Rp,[0,0,1]); seg([0,0,0],add([0,0,0],ax,zmax),'#7a84a3',[4,4]);
+  ctx.strokeStyle='#e7eaf3'; ctx.lineWidth=3; ctx.beginPath();
+  for(let x=-s.R;x<=s.R;x+=2){const P=mv(s.Rp,[x,0,x*x/(4*s.f)]); x===-s.R?ctx.moveTo(X(P[2]),Y(P[0])):ctx.lineTo(X(P[2]),Y(P[0]));} ctx.stroke();
+  seg(add(s.C,s.e1,s.A),add(s.C,s.e1,-s.A),'#e7eaf3');
+  ctx.lineWidth=1;
+  seg(add(s.Bf,s.g,-(s.R+25)),add(s.Bf,s.g,60),'#4ade80',[3,4]);
+  ctx.strokeStyle='#fb923c';
+  [s.R*0.995,-s.R*0.995,s.R*0.55,-s.R*0.55].forEach((x,i)=>{
+    const r=trace(s,x,0,st.d,true); if(!r) return;
+    ctx.globalAlpha=i<2?1:0.45; ctx.beginPath();
+    ctx.moveTo(X(zmax),Y(x+zmax/st.d[2]*st.d[0])); ctx.lineTo(X(r[9]),Y(r[7])); ctx.lineTo(X(r[2]),Y(r[0]));
+    const E=add([r[0],r[1],r[2]],[r[3],r[4],r[5]],s.L+20); ctx.lineTo(X(E[2]),Y(E[0])); ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#4ade80'; ctx.beginPath(); ctx.arc(X(st.F[2]),Y(st.F[0]),3.5,0,7); ctx.fill();
+  ctx.strokeStyle='#7a84a3'; ctx.strokeRect(X(s.zs)-16,Y(s.L+30),32,Y(tubeR)-Y(s.L+30));
+  ctx.fillStyle='#f472b6'; ctx.beginPath(); ctx.arc(X(s.C[2]),Y(s.C[0]),3,0,7); ctx.fill();
+  ctx.font=FONT; ctx.fillStyle='#e7eaf3';
+  ctx.fillText(L('Hauptspiegel','Primary mirror'),X(0)+8,Y(-s.R)+14);
+  ctx.fillText(L('Fokus','Focus'),X(st.F[2])+20,Y(st.F[0])+4);
+  ctx.fillStyle='#f472b6'; ctx.textAlign='right';
+  ctx.fillText(L('Fangspiegelmitte (Offset ','Secondary center (offset ')+num(s.o,2)+' mm)',X(s.C[2])-10,Y(s.C[0])-s.A*k*0.8-6);
+  ctx.fillStyle='#fb923c';
+  ctx.fillText(L('← Licht vom Stern','← light from the star'),X(zmax)-6,Y(-tubeR)-6);
+  ctx.textAlign='left';
+}
+
+// ---------- Hauptlauf ----------
+function updateLabels(){
+  $('dv').textContent=num(+$('delta').value,2)+' mm';
+  document.querySelectorAll('.sl[data-k]').forEach(el=>{
+    const k=el.dataset.k, v=+$(k).value;
+    el.querySelector('output').textContent=(v>0&&k!=='sd'&&k!=='so'?'+':'')+num(v)+UNIT[k];
+    el.classList.toggle('on', v!==0 && k!=='sd');
+  });
+  const cur=ERR.map(k=>+$(k).value);
+  document.querySelectorAll('#presets button').forEach(b=>{
+    const pr=PRESETS[b.dataset.id].v;
+    b.setAttribute('aria-pressed',String(ERR.every((k,i)=>(pr[k]||(k==='sd'?cur[i]:0))===cur[i])));
+  });
+}
+function dirText(dx,dy){
+  if(Math.hypot(dx,dy)<1e-9) return '';
+  const a=Math.atan2(dy,dx)*180/Math.PI;
+  const names=L(['→ rechts','↗','↑ oben','↖','← links','↙','↓ unten','↘'],['→ right','↗','↑ up','↖','← left','↙','↓ down','↘']);
+  return names[((Math.round(a/45)%8)+8)%8];
+}
+function run(){
+  const p=readParams(), s=buildSystem(p);
+  updateLabels();
+  $('warn').textContent='';
+  const st=centerStar(s);
+  // Vignettierung
+  let tot=0,miss=0;
+  for(let i=0;i<40;i++)for(let j=0;j<40;j++){const x=(-1+2*(i+.5)/40)*s.R,y=(-1+2*(j+.5)/40)*s.R; if(x*x+y*y>s.R*s.R)continue;
+    const r=trace(s,x,y,st.d,false); if(r===null) continue; tot++; if(r===0) miss++;}
+  const vig=100*miss/Math.max(1,tot);
+  if(vig>0.3) $('warn').textContent=L(`Fangspiegel beschneidet ${num(vig,1)} % des Lichtkegels (Vignettierung).`,`The secondary clips ${num(vig,1)} % of the light cone (vignetting).`);
+
+  // Wellenoptik-Auflösung festlegen
+  let wave=null;
+  if(p.mode==='wave'){
+    let rmax=0;
+    [-p.delta,p.delta].forEach(dl=>{const Q0=add(st.F,s.g,dl);
+      for(let k=0;k<64;k++){const t=k/64*2*Math.PI; const r=trace(s,s.R*Math.cos(t),s.R*Math.sin(t),st.d,true); if(r){const h=detHit(s,r,Q0); rmax=Math.max(rmax,Math.hypot(h[0],h[1]));}}});
+    rmax=Math.max(rmax, 0.5*S/scaleFor(s)*1.0);
+    const Rpix=Math.max(90,Math.ceil(1.3*2*s.R*rmax/(s.lam*s.f)));
+    let M=256; while(M<2.3*Rpix && M<1024) M*=2;
+    if(M<2.3*Rpix){ $('warn').textContent+=L(' Defokus/Aberration zu groß für die FFT – Darstellung geometrisch.',' Defocus/aberration too large for the FFT – showing the geometric ray trace.'); }
+    else wave={M,Rpix,pup:tracePupil(s,st,M,Rpix),W:p.delta*p.a*p.a/2/p.lam};
+  }
+  const circ={};
+  [['intra',-p.delta],['extra',p.delta]].forEach(([id,dl])=>{
+    const ctx=$(id).getContext('2d');
+    ctx.fillStyle=SKY; ctx.fillRect(0,0,S,S);
+    if(wave) renderWave(s,st,ctx,dl,wave.pup,wave.M,wave.Rpix); else renderGeo(s,st,ctx,dl);
+    const g=geomCircles(s,st,dl); circ[id]=g;
+    if(p.ovl) overlay(s,ctx,g);
+  });
+  const q=focusQuality(s,st);
+  const pax=mv(s.Rp,[0,0,1]), star=[-st.d[0],-st.d[1],-st.d[2]];
+  const offAx=Math.acos(Math.min(1,dot(pax,star)))/AM;
+  const ge=circ.extra, gi=circ.intra;
+  const shE=Math.hypot(ge.inner.cx-ge.outer.cx,ge.inner.cy-ge.outer.cy)/ge.outer.r*100;
+  const shI=Math.hypot(gi.inner.cx-gi.outer.cx,gi.inner.cy-gi.outer.cy)/gi.outer.r*100;
+  const rad=L('des Donut-Radius','of the donut radius');
+  const stats=[
+    [L('Strehl im Fokus','Strehl at focus'),num(q.strehl,3),L('Rest-Wellenfront ','Residual wavefront ')+(q.rms<0.001?'< '+num(0.001,3):num(q.rms,3))+' λ RMS', q.strehl>=0.8?'good':'bad'],
+    [L('Stern ↔ Hauptspiegelachse','Star ↔ primary axis'),num(offAx,2)+'′','≙ '+num(s.f*offAx*AM,2)+L(' mm in der Fokalebene',' mm in the focal plane'), offAx<1?'good':(offAx>2?'bad':'')],
+    [L('Schattenversatz extra','Shadow offset extra'),num(shE,1)+' % '+dirText(ge.inner.cx-ge.outer.cx,ge.inner.cy-ge.outer.cy),rad+L(' (Offset allein ≈ ',' (offset alone ≈ ')+num(p.o/p.R*100,1)+' %)'],
+    [L('Schattenversatz intra','Shadow offset intra'),num(shI,1)+' % '+dirText(gi.inner.cx-gi.outer.cx,gi.inner.cy-gi.outer.cy),rad],
+    ['Offset o',num(p.o,2)+' mm','f/'+num(p.N,2)+L(', Obstruktion ',', obstruction ')+(p.m/p.D*100).toFixed(0)+' % (Ø)'],
+    [L('Vignettierung','Vignetting'),num(vig,1)+' %',L('Anteil des Kegels, der den Fangspiegel verfehlt','Share of the cone that misses the secondary'), vig>0.3?'bad':''],
+  ];
+  if(wave) stats.push([L('Defokus-Wellenfront','Defocus wavefront'),num(wave.W,1)+' λ',`FFT ${wave.M}², `+L('Pupille','pupil')+` ${wave.Rpix} px`]);
+  $('stats').innerHTML=stats.map(x=>`<div class="stat ${x[3]||''}"><small>${x[0]}</small><b>${x[1]}</b><small>${x[2]}</small></div>`).join('');
+  drawSide(s,st);
+}
+
+// ---------- UI ----------
+const pb=$('presets');
+PRESETS.forEach((pr,i)=>{
+  const b=document.createElement('button'); b.className='btn'; b.dataset.id=i; b.textContent=L(pr.de,pr.en);
+  b.onclick=()=>{ERR.forEach(k=>$(k).value=pr.v[k]||0); schedule(0);};
+  pb.appendChild(b);
+});
+let tmr=null;
+function schedule(ms){
+  updateLabels();
+  clearTimeout(tmr);
+  $('imgs').classList.add('busy');
+  tmr=setTimeout(()=>requestAnimationFrame(()=>setTimeout(()=>{run();$('imgs').classList.remove('busy');},0)), ms);
+}
+document.querySelectorAll('#ctl input,#ctl select').forEach(el=>
+  el.addEventListener(el.type==='range'?'input':'change',()=>schedule(el.type==='range'?220:0)));
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.lang===lang) return;
+  lang=b.dataset.lang; try{localStorage.setItem(LANG_KEY,lang);}catch(e){}
+  applyLang(); schedule(0);
+}));
+applyLang();
+run();
+</script>
+</body>
+</html>
